@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#3563e9">
+<title>MathBoard — السبورة التفاعلية</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233563e9'/%3E%3Cpath d='M16 46V18l16 20 16-20v28' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>:root{--bg:#eef1f7;--sf:#fff;--tx:#172033;--mu:#5d6a85;--pr:#3563e9;--pr2:#e8eeff;--bd:#d9dfec;--dg:#d9363e;--rad:14px;--sh:0 4px 18px rgba(23,32,51,.13);font-family:'Segoe UI',Tahoma,'Noto Sans Arabic','Noto Naskh Arabic',Arial,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--tx);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{display:flex;flex-direction:column;height:100dvh;font-size:15px;line-height:1.5}
+input,textarea,select{-webkit-user-select:text;user-select:text;font:inherit;color:inherit}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+.ic{flex:none;display:block}
+#top{height:52px;flex:none;display:flex;align-items:center;gap:2px;padding:0 8px;background:var(--sf);border-bottom:1px solid var(--bd);z-index:20}
+.sp{flex:1}.logo{border:0;background:none;font-weight:800;font-size:20px;color:var(--pr);padding:0 10px;letter-spacing:-.3px;direction:ltr}.logo span{color:var(--tx);font-weight:600}
+.ib{border:0;background:none;border-radius:10px;min-width:42px;height:42px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;color:var(--tx)}.ib:hover{background:#eef1f8}.ib:disabled{opacity:.3;cursor:default}.ib.on{background:var(--pr2);color:var(--pr)}.ib.sm{min-width:32px;height:32px;padding:0 4px}
+.ib.lbl span{font-size:13px;font-weight:600}.ib.lang{background:var(--pr2);color:var(--pr);font-weight:700}.ib.lang span{font-size:14px}
+.save{font-size:12.5px;padding:4px 10px;border-radius:20px;background:#e8f7ee;color:#1d7a43;cursor:pointer;white-space:nowrap;margin:0 4px}.save.saving,.save.dirty{background:#fff4dc;color:#99650a}.save.error{background:#fde8ea;color:var(--dg)}
+#main{flex:1;display:flex;min-height:0;position:relative}
+#tools{width:80px;flex:none;background:var(--sf);display:flex;flex-direction:column;gap:2px;padding:6px;overflow-y:auto;border-inline-end:1px solid var(--bd);z-index:10;scrollbar-width:none}
+.tool{border:0;background:none;border-radius:12px;padding:8px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#33405c;flex:none}.tool span{font-size:11.5px;font-weight:600;text-align:center;line-height:1.2}.tool:hover{background:#eef1f8}.tool.on{background:var(--pr);color:#fff;box-shadow:0 3px 10px rgba(53,99,233,.4)}
+#stage{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+#board{flex:1;position:relative;overflow:hidden;touch-action:none;background:#fff;min-height:0}
+#svg,#selsvg{position:absolute;inset:0;width:100%;height:100%;display:block;direction:ltr;overflow:hidden}
+#board.fade{animation:fade .28s ease}@keyframes fade{from{opacity:.2;transform:scale(.985)}to{opacity:1;transform:none}}
+#ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#selsvg{pointer-events:none}#selsvg [data-h]{pointer-events:all}
+#board[data-tool=pen]{cursor:crosshair}#board[data-tool=eraser]{cursor:none}#board[data-tool=pan]{cursor:grab}#board[data-tool=text]{cursor:text}#board[data-tool=line],#board[data-tool=point]{cursor:crosshair}
+#cursor{position:absolute;border:2px solid #3563e9;background:rgba(53,99,233,.1);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:4}
+#empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;color:#9aa5bd;text-align:center;gap:6px;padding:20px}#empty b{font-size:24px;color:#7f8ba6}
+#opts{position:absolute;top:10px;left:50%;transform:translateX(-50%);max-width:calc(100% - 20px);background:var(--sf);border-radius:16px;box-shadow:var(--sh);padding:8px 12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;z-index:5;border:1px solid var(--bd)}
+#opts.compact{padding:6px 8px}.grp{display:flex;align-items:center;gap:5px}.grp.wrap{flex-wrap:wrap;margin:6px 0}.grp.acts{flex-wrap:nowrap}#opts.compact{flex-wrap:nowrap;white-space:nowrap;overflow-x:auto}
+.hint{color:var(--mu);font-size:14px}
+.seg{display:inline-flex;background:#eef1f8;border-radius:10px;padding:3px;gap:2px}.seg button{border:0;background:none;border-radius:8px;padding:5px 10px;font-size:13.5px;font-weight:600;color:#44516e}.seg button.on{background:#fff;color:var(--pr);box-shadow:0 1px 4px rgba(0,0,0,.15)}.seg.full{display:flex;margin-bottom:8px}.seg.full button{flex:1}
+.btn{border:1px solid var(--bd);background:#fff;border-radius:10px;padding:8px 14px;font-weight:600;display:inline-flex;align-items:center;gap:6px;justify-content:center}.btn:hover{background:#f3f5fb}.btn.sm{padding:5px 10px;font-size:13.5px}.btn.primary{background:var(--pr);border-color:var(--pr);color:#fff}.btn.primary:hover{background:#2a52c9}.btn.danger{color:var(--dg);border-color:#f1c3c6}.btn.danger:hover{background:#fdecee}.btn.big{padding:11px 22px;font-size:16px}.btn:disabled{opacity:.4}
+.rg{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--mu)}.rg input{width:110px;accent-color:var(--pr)}.panel .rg{justify-content:space-between;margin:6px 0}.panel .rg input{flex:1;min-width:0;max-width:170px}
+.chk{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px;cursor:pointer}.chk input{width:18px;height:18px;accent-color:var(--pr);flex:none}.chk.sm{font-size:13px}
+.sw{width:27px;height:27px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;box-shadow:0 0 0 1px #c3cadb;padding:0;flex:none;position:relative;overflow:hidden}.sw.on{box-shadow:0 0 0 3px var(--pr)}.sw.off{opacity:.3}
+.sw i{position:absolute;inset:0;background:linear-gradient(135deg,#172033 50%,#fff 50%)}.sw.none{background:linear-gradient(135deg,#fff 46%,#e03131 46%,#e03131 54%,#fff 54%)}
+.sw.custom{background:conic-gradient(#e03131,#f08c00,#ffd43b,#2f9e44,#1971c2,#9c36b5,#e03131)}.sw.custom input{position:absolute;inset:-6px;opacity:0;width:44px;height:44px;cursor:pointer}
+#zoom{position:absolute;bottom:12px;inset-inline-start:12px;background:var(--sf);border-radius:14px;box-shadow:var(--sh);display:flex;align-items:center;z-index:5;border:1px solid var(--bd)}.zv{border:0;background:none;min-width:52px;font-weight:700;font-size:13px;color:var(--mu)}
+#suggest{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#172033;color:#fff;padding:10px 14px;border-radius:16px;display:flex;align-items:center;gap:10px;z-index:8;box-shadow:var(--sh);max-width:calc(100% - 20px)}#suggest div{display:flex;flex-direction:column}#suggest small{opacity:.7}#suggest .btn{padding:6px 14px}#suggest .btn:not(.primary){background:#2b3650;border-color:#3e4b6b;color:#fff}
+#panel{width:320px;flex:none;background:var(--sf);border-inline-start:1px solid var(--bd);display:flex;flex-direction:column;min-height:0;z-index:9}
+.ph{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-bottom:1px solid var(--bd);font-size:16px}.pb{flex:1;overflow-y:auto;padding:10px 14px 16px}.pf{display:flex;gap:6px;padding:10px 14px;border-top:1px solid var(--bd);flex-wrap:wrap}
+.sec{font-weight:800;font-size:13px;color:var(--pr);margin:14px 0 4px;padding-top:8px;border-top:1px dashed var(--bd)}.cf{margin:8px 0}.cf b{display:block;font-size:13px;color:var(--mu);margin-bottom:5px}.cf .grp{flex-wrap:wrap}
+.nf,.tf{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px;margin:5px 0}.nf input,.tf input{width:90px;padding:6px 8px;border:1px solid var(--bd);border-radius:8px;background:#fff}.tf input{flex:1;max-width:190px}
+.dims,.rngs{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px}.dims .nf,.rngs .nf{flex-direction:column;align-items:flex-start;gap:2px}.dims .nf input,.rngs .nf input{width:100%}
+.note{font-size:12.5px;color:var(--mu);margin:10px 0 0}
+.fr{display:flex;align-items:center;gap:5px;margin:5px 0}.fr .fx{flex:1;min-width:0;padding:6px 8px;border:1px solid var(--bd);border-radius:8px;font-family:Cambria,'Cambria Math',serif;font-size:15px}.fr .fx.bad{border-color:var(--dg);background:#fff1f2}.fr .fc{width:30px;height:30px;padding:0;border:0;background:none}.fr .pl{width:44px;padding:5px;border:1px solid var(--bd);border-radius:8px;text-align:center}.fr .pc{flex:1;font-size:13.5px;color:var(--mu)}.xy{display:inline-flex;gap:4px;align-items:center}.xy input{width:62px;padding:5px;border:1px solid var(--bd);border-radius:8px}
+#slidesBar{display:none;flex:none;height:150px;background:var(--sf);border-top:1px solid var(--bd);padding:8px 10px;gap:12px;align-items:stretch}
+body.slidesOpen #slidesBar{display:flex}.sact{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;align-content:center;flex:none;width:156px}.sact .primary{grid-column:1/-1;padding:9px 6px}.sact .btn.sm{padding:6px}
+.slist{display:flex;gap:10px;overflow-x:auto;flex:1;padding:2px 2px 6px}.slide{flex:none;width:190px;cursor:pointer;border-radius:10px;border:2px solid transparent;padding:3px;display:flex;flex-direction:column;gap:3px}.slide.on{border-color:var(--pr);background:var(--pr2)}.slide .th{border:1px solid var(--bd);border-radius:6px;overflow:hidden;background:#fff;line-height:0}.slide .th svg{width:100%;height:auto;pointer-events:none}.sn{display:flex;gap:6px;font-size:12.5px;align-items:center}.sn b{background:var(--pr);color:#fff;border-radius:6px;padding:0 6px;font-size:12px}.sn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mu)}
+#pop{position:fixed;z-index:60;background:#fff;border-radius:14px;box-shadow:0 10px 36px rgba(23,32,51,.28);padding:8px;border:1px solid var(--bd);max-width:calc(100vw - 16px)}
+.menu{display:flex;flex-direction:column;min-width:240px}.menu button{border:0;background:none;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;text-align:start;font-weight:600}.menu button:hover{background:#eef1f8}.menu .danger{color:var(--dg)}
+.bgm{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;width:min(330px,calc(100vw - 40px))}.bgi{border:2px solid transparent;background:none;border-radius:10px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:600;position:relative}.bgi svg{border:1px solid var(--bd);border-radius:6px;width:100%;height:auto}.bgi.on{border-color:var(--pr)}.bgi input{width:60px;height:40px;border:0;padding:0;background:none}
+#modal{position:fixed;inset:0;z-index:50;background:rgba(18,26,44,.5);display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(3px)}
+#modalBox{background:#fff;border-radius:20px;width:min(560px,100%);max-height:calc(100dvh - 28px);overflow:auto;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:pop .2s ease}.modal.wide #modalBox{width:min(980px,100%)}.modal.small #modalBox{width:min(440px,100%)}@keyframes pop{from{transform:scale(.95);opacity:0}to{transform:none;opacity:1}}
+.mh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}.mh h2{margin:0;font-size:21px}.mh p{margin:3px 0 0;color:var(--mu);font-size:14px}.mf{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+h3{margin:16px 0 8px;font-size:15px;color:var(--pr)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;position:sticky;top:-18px;background:#fff;padding:6px 0;z-index:2}.tabs button{border:1px solid var(--bd);background:#fff;border-radius:20px;padding:6px 14px;font-weight:700;font-size:14px;color:#44516e}.tabs button.on{background:var(--pr);color:#fff;border-color:var(--pr)}.tabs.sm button{padding:4px 11px;font-size:13px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:10px}
+.card{border:1px solid var(--bd);background:#fff;border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;transition:.15s}.card:hover{border-color:var(--pr);box-shadow:0 4px 14px rgba(53,99,233,.2);transform:translateY(-2px)}.card svg{width:100%;height:92px;background:#f8f9fd;border-radius:9px}.card span{font-weight:700;font-size:13.5px;line-height:1.3}.card small{color:var(--mu);font-size:12px;line-height:1.3}.card .pvc{height:92px;width:100%;display:flex;align-items:center;justify-content:center;background:#f2f6ff;border-radius:9px;font-size:20px;color:var(--pr)}.card.custom{border-color:var(--pr);background:var(--pr2)}
+.fdlg .line{margin:10px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.eqrow{display:flex;align-items:center;gap:8px}.pre{font-size:22px;font-family:Cambria,'Cambria Math',serif;font-style:italic}.bigin{width:100%;padding:10px 12px;border:2px solid var(--bd);border-radius:12px;font-size:20px;font-family:Cambria,'Cambria Math','Times New Roman',serif}.bigin:focus,.bigta:focus{outline:0;border-color:var(--pr)}.bigta{width:100%;padding:10px 12px;border:2px solid var(--bd);border-radius:12px;font-size:18px;resize:vertical;margin-bottom:8px}
+.bigl{display:block;font-weight:700}.xyb{display:flex;align-items:center;gap:8px;font-size:36px;justify-content:center}.xyb .bigin{width:110px;text-align:center}
+.symrow{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}.symrow .btn{font-family:Cambria,'Cambria Math',serif;padding:4px 9px}.eqprev{min-height:50px;background:#f5f7fc;border-radius:12px;padding:6px 12px;display:flex;align-items:center;justify-content:center;overflow:auto;direction:ltr}.err{color:var(--dg);font-size:13.5px;margin-top:6px}
+.prow{display:flex;gap:6px;align-items:center;margin:8px 0;flex-wrap:wrap}.prow input[type=text],.prow input:not([type]){padding:7px 8px;border:1px solid var(--bd);border-radius:8px;font-family:Cambria,serif;font-size:16px;width:110px}.prow input.sm{width:60px}.prow label{display:flex;align-items:center;gap:2px}.pcond{color:var(--mu);font-size:13px}
+#meView{border:2px solid var(--bd);border-radius:14px;min-height:130px;background:#fff;overflow:auto;display:flex;align-items:center;padding:6px 14px;outline:0;cursor:text}#meView:focus{border-color:var(--pr)}#meView svg{flex:none;margin:auto}
+.mp{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;margin:10px 0;max-height:210px;overflow:auto;padding:2px}.mp.ex,.mp:has(.wide){grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}.mk{border:1px solid var(--bd);background:#fff;border-radius:10px;min-height:46px;font-size:21px;font-family:Cambria,'Cambria Math',serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px}.mk:hover{background:var(--pr2);border-color:var(--pr)}.mk small{font-family:'Segoe UI',Tahoma,sans-serif;font-size:11px;color:var(--mu);line-height:1.15;text-align:center}
+.menav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.menav .rg{margin-inline-start:auto}
+#welcome{position:fixed;inset:0;z-index:70;background:radial-gradient(circle at 20% 10%,#dbe6ff,#f4f7ff 50%,#e9f6ee);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.wcard{width:min(900px,100%);text-align:center;position:relative;padding:20px}.wl{position:absolute;top:0;inset-inline-end:0}.wlogo{font-size:46px;font-weight:800;color:var(--pr);direction:ltr}.wlogo span{color:var(--tx);font-weight:600}.wcard h1{margin:6px 0 2px;font-size:clamp(26px,5vw,40px)}.wcard p{margin:0 0 26px;color:var(--mu);font-size:19px}
+.wopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}.wb{border:0;background:#fff;border-radius:22px;padding:26px 16px;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:var(--sh);transition:.18s}.wb:hover:not(:disabled){transform:translateY(-4px);box-shadow:0 12px 30px rgba(53,99,233,.28)}.wb:disabled{opacity:.5;cursor:default}.wb i{width:68px;height:68px;border-radius:20px;background:var(--pr2);color:var(--pr);display:flex;align-items:center;justify-content:center}.wb b{font-size:19px}.wb small{color:var(--mu);font-size:14px}
+#tour{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);width:min(520px,calc(100vw - 20px));background:#fff;border-radius:20px;box-shadow:0 12px 44px rgba(23,32,51,.4);padding:14px 16px;z-index:65;border:2px solid var(--pr)}.tt{display:flex;gap:12px;align-items:flex-start}.tt i{width:48px;height:48px;border-radius:14px;background:var(--pr2);color:var(--pr);display:flex;align-items:center;justify-content:center;flex:none}.tt b{font-size:18px}.tt p{margin:3px 0 0;color:#44516e;font-size:14.5px}.td{display:flex;gap:6px;justify-content:center;margin:10px 0}.td span{width:8px;height:8px;border-radius:50%;background:#ccd3e4}.td span.on{background:var(--pr);width:22px;border-radius:5px}.tb{display:flex;gap:8px}
+.pulse{animation:pulse 1.1s infinite;position:relative;z-index:61}@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(53,99,233,.75)}50%{box-shadow:0 0 0 12px rgba(53,99,233,0)}}
+#toast{position:fixed;bottom:76px;left:50%;transform:translate(-50%,16px);background:#172033;color:#fff;padding:10px 20px;border-radius:30px;z-index:90;opacity:0;transition:.25s;box-shadow:var(--sh);max-width:calc(100vw - 24px);text-align:center;pointer-events:none}#toast.on{opacity:1;transform:translate(-50%,0)}
+#presNav{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:2px;background:rgba(23,32,51,.88);color:#fff;border-radius:30px;padding:4px 10px;z-index:6}#presNav .ib{color:#fff}#presNav .ib:hover{background:rgba(255,255,255,.15)}#presNav span{min-width:56px;text-align:center;font-weight:700;direction:ltr}
+body.present #top,body.present #slidesBar,body.present #zoom{display:none!important}body.present #tools{width:64px}body.present .tool span{display:none}body.present .tool:not(#t_select):not(#t_pen):not(#t_eraser):not(#t_pan):not(#t_text):not(#t_line){display:none}
+#printArea{display:none}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block}#printArea img{width:100%;display:block;page-break-after:always;page-break-inside:avoid}@page{size:landscape;margin:0}html,body{overflow:visible;height:auto}}
+@media (max-width:1100px){.ib.lbl span{display:none}.ib.lbl{min-width:42px}#panel{width:280px}}
+@media (max-width:760px){
+ #top{height:48px}.logo{font-size:17px;padding:0 4px}.save{display:none}#main{flex-direction:column}
+ #tools{order:3;width:100%;height:62px;flex-direction:row;border-inline-end:0;border-top:1px solid var(--bd);padding:3px 4px;overflow-x:auto;overflow-y:hidden}.tool{min-width:66px;padding:5px 2px}.tool svg{width:22px;height:22px}.tool span{font-size:10.5px}
+ #stage{order:1}#panel{position:absolute;order:2;inset-inline:0;bottom:62px;width:auto;max-height:48%;border-radius:20px 20px 0 0;box-shadow:0 -8px 28px rgba(23,32,51,.25);border-top:1px solid var(--bd)}
+ #opts{top:6px;padding:6px 8px;gap:6px 10px}#opts .grp{flex-wrap:wrap;justify-content:center}.seg button{padding:5px 8px;font-size:12.5px}.rg input{width:80px}
+ body.slidesOpen #slidesBar{height:128px}.sact{width:112px}.sact .primary{font-size:12px;padding:6px 4px}.slide{width:150px}
+ #zoom{bottom:8px}.card svg{height:78px}.gal{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:7px}#modalBox{padding:14px}.mh h2{font-size:18px}
+ body.present #tools{height:56px;width:100%}
+}
+@media (max-height:520px) and (orientation:landscape){#top{height:44px}#opts{top:4px}.tool{padding:4px 2px}.tool span{font-size:10px}}
+
+.pill{border-radius:20px;box-shadow:none}#opts:has(.pill){padding:4px;border-radius:24px}.closeo{align-self:flex-start}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<div id="main">
+ <nav id="tools" aria-label="tools"></nav>
+ <section id="stage">
+  <div id="board" data-tool="pen">
+   <svg id="svg" xmlns="http://www.w3.org/2000/svg"><g id="gBg"></g><g id="gObj"></g></svg>
+   <canvas id="ink"></canvas>
+   <svg id="selsvg" xmlns="http://www.w3.org/2000/svg"><g id="gSel"></g></svg>
+   <div id="empty"></div><div id="cursor" hidden></div>
+   <div id="opts"></div><div id="zoom"></div><div id="suggest" hidden></div><div id="presNav" hidden></div>
+  </div>
+  <div id="slidesBar"></div>
+ </section>
+ <aside id="panel" class="panel" hidden></aside>
+</div>
+<div id="pop" hidden></div>
+<div id="modal" hidden><div id="modalBox"></div></div>
+<div id="welcome" hidden></div><div id="tour" hidden></div><div id="toast" hidden></div><div id="printArea"></div>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+<script>
+'use strict';
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+let LANG='ar';
+const L=(a,e)=>LANG==='ar'?a:e;
+const P=s=>{const [a,e]=s.split('|');return L(a,e===undefined?a:e)};
+const uid=()=>'o'+Math.random().toString(36).slice(2,10);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=(v,d=2)=>{if(!isFinite(v))return '—';let r=+v.toFixed(d);return String(Object.is(r,-0)?0:r)};
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1]], sub=(a,b)=>[a[0]-b[0],a[1]-b[1]], mul=(a,k)=>[a[0]*k,a[1]*k];
+const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+const norm=a=>{const n=Math.hypot(a[0],a[1])||1;return [a[0]/n,a[1]/n]};
+const polar=(c,r,deg)=>[c[0]+r*Math.cos(deg*Math.PI/180),c[1]-r*Math.sin(deg*Math.PI/180)];
+const rotP=(p,c,a)=>{const s=Math.sin(a),k=Math.cos(a),x=p[0]-c[0],y=p[1]-c[1];return [c[0]+x*k-y*s,c[1]+x*s+y*k]};
+const UNIT=40;
+const FONT="'Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif";
+const MFONT="'Cambria Math',Cambria,'Times New Roman',serif";
+
+/* ---------- safe expression parser (no eval) ---------- */
+const FUNCS={sin:Math.sin,cos:Math.cos,tan:Math.tan,sec:v=>1/Math.cos(v),csc:v=>1/Math.sin(v),cot:v=>Math.cos(v)/Math.sin(v),
+ asin:Math.asin,acos:Math.acos,atan:Math.atan,arcsin:Math.asin,arccos:Math.acos,arctan:Math.atan,sinh:Math.sinh,cosh:Math.cosh,tanh:Math.tanh,
+ sqrt:Math.sqrt,cbrt:Math.cbrt,abs:Math.abs,ln:Math.log,log:Math.log10,exp:Math.exp,floor:Math.floor,ceil:Math.ceil,sign:Math.sign};
+const ARFN={'جا':'sin','جتا':'cos','ظا':'tan','قا':'sec','قتا':'csc','ظتا':'cot','لو':'log'};
+function normalizeExpr(s){
+ s=String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.');
+ s=s.replace(/ظتا|قتا|جتا|جا|ظا|قا|لو/g,m=>ARFN[m]).replace(/س/g,'x').replace(/ص/g,'y').replace(/هـ/g,'e');
+ s=s.replace(/[−–]/g,'-').replace(/[×·]/g,'*').replace(/÷/g,'/').replace(/π/g,'pi').replace(/∛/g,'cbrt').replace(/√/g,'sqrt');
+ const sup='⁰¹²³⁴⁵⁶⁷⁸⁹⁻';
+ s=s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g,m=>'^('+[...m].map(c=>c==='⁻'?'-':sup.indexOf(c)).join('')+')');
+ return s.toLowerCase();
+}
+function compileExpr(src){
+ const s=normalizeExpr(src), tk=[], names=Object.keys(FUNCS).sort((a,b)=>b.length-a.length);
+ for(let i=0;i<s.length;){const c=s[i];
+  if(/\s/.test(c)){i++;continue}
+  const num=/^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));
+  if(num){tk.push({n:+num[0]});i+=num[0].length;continue}
+  const f=names.find(n=>s.startsWith(n,i));
+  if(f){tk.push({f});i+=f.length;continue}
+  if(s.startsWith('pi',i)){tk.push({n:Math.PI});i+=2;continue}
+  if(c==='x'){tk.push({v:1});i++;continue}
+  if(c==='e'){tk.push({n:Math.E});i++;continue}
+  if('+-*/^()|!_{},[]'.includes(c)){tk.push({o:c==='['||c==='{'?'(':c===']'||c==='}'?')':c});i++;continue}
+  throw new Error(c);
+ }
+ let p=0,absD=0;
+ const peek=()=>tk[p], isO=o=>tk[p]&&tk[p].o===o, eat=o=>{if(!isO(o))throw new Error(o);p++};
+ const starts=()=>{const t=peek();return t&&(t.n!==undefined||t.v||t.f||t.o==='('||(t.o==='|'&&!absD))};
+ function expr(){let a=term();while(isO('+')||isO('-')){const o=tk[p++].o,l=a,r=term();a=o==='+'?x=>l(x)+r(x):x=>l(x)-r(x)}return a}
+ function term(){let a=unary();for(;;){const l=a;
+   if(isO('*')){p++;const r=unary();a=x=>l(x)*r(x)}
+   else if(isO('/')){p++;const r=unary();a=x=>l(x)/r(x)}
+   else if(starts()){const r=power();a=x=>l(x)*r(x)}
+   else return a}}
+ function unary(){if(isO('-')){p++;const a=unary();return x=>-a(x)}if(isO('+')){p++;return unary()}return power()}
+ function power(){let b=postfix();if(isO('^')){p++;const e=unary(),bb=b;return x=>rpow(bb(x),e(x))}return b}
+ function postfix(){let a=primary();while(isO('!')){p++;const l=a;a=x=>fact(l(x))}return a}
+ function primary(){const t=tk[p++];if(!t)throw new Error('end');
+  if(t.n!==undefined){const n=t.n;return()=>n}
+  if(t.v)return x=>x;
+  if(t.o==='('){const keep=absD;absD=0;const a=expr();eat(')');absD=keep;return a}
+  if(t.o==='|'){absD++;const a=expr();absD--;eat('|');return x=>Math.abs(a(x))}
+  if(t.f){let fn=FUNCS[t.f],base=null,pw=null;
+   if(t.f==='log'&&isO('_')){p++;base=primary()}
+   if(isO('^')){p++;pw=primary()}
+   let arg;
+   if(isO('(')){arg=primary()}
+   else{arg=unaryArg()}
+   return x=>{let v=base?Math.log(arg(x))/Math.log(base(x)):fn(arg(x));return pw?rpow(v,pw(x)):v}}
+  throw new Error(t.o);
+ }
+ function unaryArg(){if(isO('-')){p++;const a=unaryArg();return x=>-a(x)}let a=power();while(peek()&&(peek().v)){const l=a,r=power();a=x=>l(x)*r(x)}return a}
+ const root=expr();if(p<tk.length)throw new Error('extra');return root;
+}
+function rpow(b,e){if(b<0&&!Number.isInteger(e)){for(const q of [3,5,7,9]){const n=e*q;if(Math.abs(n-Math.round(n))<1e-9){const r=Math.pow(-b,e);return Math.round(n)%2?-r:r}}}return Math.pow(b,e)}
+function fact(n){if(n<0||!Number.isInteger(n)||n>170)return NaN;let r=1;for(let i=2;i<=n;i++)r*=i;return r}
+/* parse "y = ..", "f(x)=..", "x = a" */
+function parseEquation(src){
+ let s=normalizeExpr(src).trim(); if(!s)throw new Error('empty');
+ let m=/^x\s*=(.*)$/.exec(s);
+ if(m&&!m[1].includes('x')){const v=compileExpr(m[1])(0);if(!isFinite(v))throw new Error('x');return {kind:'v',a:v}}
+ m=/^(?:y|[fgh]\s*\(\s*x\s*\))\s*=(.*)$/.exec(s); if(m)s=m[1];
+ if(s.includes('=')||s.includes('y'))throw new Error('=');
+ return {kind:'f',f:compileExpr(s)};
+}
+function funcEval(fn){ /* returns {kind,f,a} for a stored function */
+ if(fn.pieces){const ps=fn.pieces.map(q=>({f:compileExpr(q.expr),a:q.from===''?-Infinity:compileExpr(String(q.from))(0),b:q.to===''?Infinity:compileExpr(String(q.to))(0),ia:q.ia,ib:q.ib}));
+  return {kind:'f',pieces:ps,f:x=>{for(const q of ps)if((x>q.a||(q.ia&&x===q.a))&&(x<q.b||(q.ib&&x===q.b)))return q.f(x);return NaN}}}
+ return parseEquation(fn.expr);
+}
+function findZeros(f,a,b,n=800){
+ const out=[],h=(b-a)/n,push=x=>{if(Math.abs(x-Math.round(x*1e6)/1e6)<1e-7)x=Math.round(x*1e6)/1e6;if(!out.some(z=>Math.abs(z-x)<h*1.5))out.push(x)};
+ let x0=a,y0=f(a),xp=a-h,yp=f(xp);
+ for(let i=1;i<=n+1;i++){const x1=a+i*h,y1=f(x1);
+  if(y0===0){if(!(yp===0&&y1===0))push(x0)}
+  else if(isFinite(y0)&&isFinite(y1)&&y0*y1<0){let l=x0,r=x1,yl=y0;for(let k=0;k<60;k++){const m=(l+r)/2,ym=f(m);if(yl*ym<=0)r=m;else{l=m;yl=ym}}const z=(l+r)/2;if(Math.abs(f(z))<1e-5)push(z)}
+  if(isFinite(yp)&&isFinite(y0)&&isFinite(y1)&&Math.abs(y0)<Math.abs(yp)&&Math.abs(y0)<=Math.abs(y1)&&yp*y1>0&&Math.abs(y0)<.5){
+   let l=xp,r=x1;for(let k=0;k<70;k++){const m1=l+(r-l)/3,m2=r-(r-l)/3;if(Math.abs(f(m1))<Math.abs(f(m2)))r=m2;else l=m1}if(Math.abs(f((l+r)/2))<1e-8)push((l+r)/2)}
+  /* domain edge, e.g. sqrt(x) */
+  if(!isFinite(y0)&&isFinite(y1)||isFinite(y0)&&!isFinite(y1)){let g=isFinite(y1)?x1:x0,bad=isFinite(y1)?x0:x1;for(let k=0;k<60;k++){const m=(g+bad)/2;if(isFinite(f(m)))g=m;else bad=m}if(Math.abs(f(g))<1e-5)push(g)}
+  xp=x0;yp=y0;x0=x1;y0=y1;
+ }
+ return out.filter(x=>x>=a-1e-9&&x<=b+1e-9);
+}
+
+/* ---------- math typesetting into pure SVG ---------- */
+const mctx=document.createElement('canvas').getContext('2d');
+function tw(t,size,it){mctx.font=(it?'italic ':'')+size+'px '+MFONT;return mctx.measureText(t).width}
+/* a formula is a sequence: array of single chars or {t,a:[seq...],rows,cols} */
+const SLOTS={frac:2,sup:1,sub:1,sqrt:1,nroot:2,sum:3,int:3,lim:2,vec:1,abs:1,paren:1};
+function node(t,rows,cols){const n=t==='matrix'?rows*cols:SLOTS[t];const o={t,a:Array.from({length:n},()=>[])};if(t==='matrix'){o.rows=rows;o.cols=cols}return o}
+function layoutSeq(seq,size,color,ed){
+ let x=0,asc=size*.75,desc=size*.25,out='';
+ if(!seq.length){if(ed){const w=size*.65,cur=ed.cur.seq===seq;const id=ed.seqs.push(seq)-1;
+   return {w,asc,desc,svg:`<rect data-slot="${id}" data-pos="0" x="0" y="${-size*.7}" width="${w}" height="${size*.85}" rx="3" fill="${cur?'#dbe6ff':'#f1f3f7'}" stroke="${cur?'#3563e9':'#9aa5b8'}" stroke-dasharray="3 2"/>`}}
+  return {w:size*.2,asc,desc,svg:''}}
+ const sid=ed?ed.seqs.push(seq)-1:0;
+ const caret=px=>`<rect x="${px-1}" y="${-size*.78}" width="2" height="${size}" fill="#3563e9"/>`;
+ for(let i=0;i<seq.length;i++){const c=seq[i];let b;
+  if(typeof c==='string'){const it=/[a-zA-Zαβγθλμσφω]/.test(c)&&!(c.length>1);
+   const op=/^[=+−<>≤≥≠≈±×÷→⇒∈∪∩⊂]$/.test(c)||c==='-';const g=c==='-'?'−':c;
+   const pad=op&&i>0?size*.18:0,w=tw(g,size,it)+pad*2+(it?size*.04:0);
+   b={w,asc:size*.75,desc:size*.25,svg:`<text x="${pad}" y="0" font-size="${size}" font-family="${esc(MFONT)}" ${it?'font-style="italic"':''} fill="${color}" direction="ltr" xml:space="preserve">${esc(g)}</text>`}}
+  else b=layoutNode(c,size,color,ed);
+  if(ed){out+=`<rect data-slot="${sid}" data-pos="${i}" x="${x}" y="${-b.asc}" width="${b.w/2}" height="${b.asc+b.desc}" fill="transparent"/><rect data-slot="${sid}" data-pos="${i+1}" x="${x+b.w/2}" y="${-b.asc}" width="${b.w/2}" height="${b.asc+b.desc}" fill="transparent"/>`;
+   if(ed.cur.seq===seq&&ed.cur.pos===i)out+=caret(x)}
+  out+=`<g transform="translate(${x},0)">${b.svg}</g>`;x+=b.w;asc=Math.max(asc,b.asc);desc=Math.max(desc,b.desc);
+ }
+ if(ed&&ed.cur.seq===seq&&ed.cur.pos===seq.length)out+=caret(x+1);
+ if(ed){out+=`<rect data-slot="${sid}" data-pos="${seq.length}" x="${x}" y="${-size*.75}" width="${size*.35}" height="${size}" fill="transparent"/>`;x+=size*.1}
+ return {w:x,asc,desc,svg:out};
+}
+function layoutNode(n,s,col,ed){
+ const S=(i,k=1)=>layoutSeq(n.a[i],Math.max(s*k,9),col,ed);
+ const g=(b,x,y)=>`<g transform="translate(${x},${y})">${b.svg}</g>`;
+ const ln=(d,w=s/16)=>`<path d="${d}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+ const T=(t,x,y,fs,it)=>`<text x="${x}" y="${y}" font-size="${fs}" font-family="${esc(MFONT)}" fill="${col}" direction="ltr" ${it?'font-style="italic"':''}>${t}</text>`;
+ switch(n.t){
+ case 'frac':{const a=S(0,.85),b=S(1,.85),w=Math.max(a.w,b.w)+s*.3,m=-s*.28;
+  return {w:w+s*.1,asc:-m+a.desc+a.asc+s*.12,desc:b.asc+b.desc+m+s*.12,svg:g(a,(w-a.w)/2,m-a.desc-s*.12)+ln(`M0 ${m}H${w}`)+g(b,(w-b.w)/2,m+b.asc+s*.12)}}
+ case 'sup':{const a=S(0,.68),y=-s*.45;return {w:a.w+1,asc:-y+a.asc,desc:s*.25,svg:g(a,0,y)}}
+ case 'sub':{const a=S(0,.68),y=s*.22;return {w:a.w+1,asc:s*.75,desc:y+a.desc,svg:g(a,0,y)}}
+ case 'sqrt':case 'nroot':{const nr=n.t==='nroot',a=S(nr?1:0),k=nr?S(0,.55):null,off=nr?Math.max(0,k.w-s*.25):0,top=-a.asc-s*.14,bot=a.desc,x=off,aw=a.w+s*.08;
+  let v=ln(`M${x} ${-s*.25}L${x+s*.14} ${-s*.32}L${x+s*.3} ${bot}L${x+s*.52} ${top}H${x+s*.55+aw}`)+g(a,x+s*.56,0);if(nr)v+=g(k,0,-s*.48);
+  return {w:x+s*.65+aw,asc:-top+s*.08,desc:bot+s*.04,svg:v}}
+ case 'sum':case 'int':{const lo=S(0,.6),up=S(1,.6),body=S(2),sym=n.t==='sum'?'∑':'∫',fs=s*1.45,sw=tw(sym,fs),cw=Math.max(sw,lo.w,up.w),
+  asc=s*1.05+up.desc+up.asc,desc=s*.4+lo.asc+lo.desc;
+  return {w:cw+s*.2+body.w,asc:Math.max(asc,body.asc),desc:Math.max(desc,body.desc),svg:T(sym,(cw-sw)/2,s*.2,fs)+g(up,(cw-up.w)/2,-s*1.05-up.desc)+g(lo,(cw-lo.w)/2,s*.4+lo.asc)+g(body,cw+s*.18,0)}}
+ case 'lim':{const lo=S(0,.6),body=S(1),lw=tw('lim',s),cw=Math.max(lw,lo.w);
+  return {w:cw+s*.22+body.w,asc:body.asc,desc:Math.max(body.desc,s*.18+lo.asc+lo.desc),svg:T('lim',(cw-lw)/2,0,s)+g(lo,(cw-lo.w)/2,s*.18+lo.asc)+g(body,cw+s*.2,0)}}
+ case 'vec':{const a=S(0),y=-a.asc-s*.08,w=Math.max(a.w,s*.5);return {w:w+2,asc:a.asc+s*.28,desc:a.desc,svg:g(a,0,0)+ln(`M0 ${y}H${w}M${w-s*.18} ${y-s*.12}L${w} ${y}L${w-s*.18} ${y+s*.12}`)}}
+ case 'abs':case 'paren':{const a=S(0),t=-a.asc,b=a.desc,k=s*.22,w=a.w+k*2+s*.1;
+  const d=n.t==='abs'?`M${k*.5} ${t}V${b}M${w-k*.5} ${t}V${b}`:`M${k} ${t}Q0 ${(t+b)/2} ${k} ${b}M${w-k} ${t}Q${w} ${(t+b)/2} ${w-k} ${b}`;
+  return {w:w+2,asc:a.asc+2,desc:a.desc+2,svg:ln(d)+g(a,k+s*.05,0)}}
+ case 'matrix':{const cells=n.a.map((_,i)=>S(i,.85)),R=n.rows,C=n.cols,gap=s*.45;
+  const cw=[...Array(C)].map((_,c)=>Math.max(...cells.filter((_,i)=>i%C===c).map(b=>b.w)));
+  const rows=[...Array(R)].map((_,r)=>{const q=cells.slice(r*C,r*C+C);return {a:Math.max(...q.map(b=>b.asc)),d:Math.max(...q.map(b=>b.desc))}});
+  const H=rows.reduce((t,r)=>t+r.a+r.d+gap*.5,0),W=cw.reduce((a,b)=>a+b+gap,0),top=-s*.28-H/2;let y=top,v='';
+  rows.forEach((r,i)=>{let x=s*.3+gap/2;y+=r.a+gap*.25;for(let c=0;c<C;c++){const b=cells[i*C+c];v+=g(b,x+(cw[c]-b.w)/2,y);x+=cw[c]+gap}y+=r.d+gap*.25});
+  const E=W+s*.6;v+=ln(`M${s*.28} ${top}Q0 ${top+H/2} ${s*.28} ${top+H}M${E-s*.28} ${top}Q${E} ${top+H/2} ${E-s*.28} ${top+H}`);
+  return {w:E+s*.1,asc:-top,desc:top+H,svg:v}}
+ }
+ return {w:0,asc:0,desc:0,svg:''};
+}
+/* turn a typed equation string into a formula sequence for pretty display */
+function exprToSeq(str){
+ let s=String(str).replace(/sqrt/g,'√').replace(/pi/g,'π').replace(/\*/g,'·');let i=0;
+ function group(){if(s[i]==='('){let d=1,j=++i;while(j<s.length&&d){if(s[j]==='(')d++;if(s[j]===')')d--;j++}const inner=s.slice(i,d?j:j-1);i=j;return exprToSeq(inner)}
+  const m=/^-?(\d+\.?\d*|[a-zπ])/i.exec(s.slice(i));if(m){i+=m[0].length;return [...m[0]]}return []}
+ const out=[];
+ while(i<s.length){const c=s[i];
+  if(c==='^'){i++;out.push({t:'sup',a:[group()]})}
+  else if(c==='_'){i++;out.push({t:'sub',a:[group()]})}
+  else if(c==='√'){i++;out.push({t:'sqrt',a:[group()]})}
+  else if(c==='|'){const j=s.indexOf('|',i+1);if(j>0){out.push({t:'abs',a:[exprToSeq(s.slice(i+1,j))]});i=j+1}else{out.push(c);i++}}
+  else{const sp='⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c);if(sp>=0)out.push({t:'sup',a:[[String(sp)]]});else if(c!==' ')out.push(c);i++}}
+ return out;
+}
+
+/* ---------- object rendering (SVG strings) ---------- */
+let DARK=false;
+const col=c=>c==='ink'?(DARK?'#f4f6fb':'#172033'):c;
+const dashOf=o=>o.dash==='dash'?`stroke-dasharray="${o.width*3+4} ${o.width*2+3}"`:o.dash==='dot'?`stroke-dasharray="0.1 ${o.width*2.2+3}"`:'';
+const sline=(a,b,c,w,extra='')=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${extra}/>`;
+const dot=(p,c,r=4.5)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${c}"/>`;
+const label=(p,t,c,size=18,anchor='middle',it=false)=>{const ar=/[؀-ۿ]/.test(t);return `<text x="${p[0]}" y="${p[1]}" font-size="${size}" font-family="${esc(ar?FONT:MFONT)}" font-weight="600" ${it?'font-style="italic"':''} fill="${c}" text-anchor="${anchor}" dominant-baseline="middle" direction="${ar?'rtl':'ltr'}" style="unicode-bidi:plaintext;paint-order:stroke" stroke="${DARK?'#1c2433':'#ffffff'}" stroke-width="4" stroke-linejoin="round">${esc(t)}</text>`};
+const pathOf=(pts,closed)=>'M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')+(closed?'Z':'');
+function inkPath(pts){if(pts.length<3)return pathOf(pts.length<2?[pts[0],[pts[0][0]+.1,pts[0][1]]]:pts);let d=`M${pts[0][0]} ${pts[0][1]}`;for(let i=1;i<pts.length-1;i++){const m=mid(pts[i],pts[i+1]);d+=`Q${pts[i][0]} ${pts[i][1]} ${m[0].toFixed(1)} ${m[1].toFixed(1)}`}const e=pts[pts.length-1];return d+`L${e[0]} ${e[1]}`}
+function arrowHead(from,to,c,w){const u=norm(sub(to,from)),n=[-u[1],u[0]],l=10+w*2.2,b=sub(to,mul(u,l));return `<path d="${pathOf([to,add(b,mul(n,l*.5)),sub(b,mul(n,l*.5))],true)}" fill="${c}"/>`}
+function arcPath(c,r,a0,a1,mode){const p=polar(c,r,a0),q=polar(c,r,a1),large=((a1-a0)%360+360)%360>180?1:0;let d=`M${p[0]} ${p[1]}A${r} ${r} 0 ${large} 0 ${q[0]} ${q[1]}`;if(mode==='sector')d+=`L${c[0]} ${c[1]}Z`;if(mode==='segment')d+='Z';return d}
+function angleMark(v,a,b,r,c,reflex,showDeg,fill=true){
+ const A=Math.atan2(v[1]-a[1],a[0]-v[0])*180/Math.PI,B=Math.atan2(v[1]-b[1],b[0]-v[0])*180/Math.PI;let d=((B-A)%360+360)%360,s=A;
+ if((d>180)!==!!reflex){s=B;d=360-d}
+ let o='';const right=Math.abs(d-90)<.6;
+ if(right){const u=norm(sub(a,v)),w=norm(sub(b,v)),k=r*.7;o+=`<path d="${pathOf([add(v,mul(u,k)),add(v,add(mul(u,k),mul(w,k))),add(v,mul(w,k))])}" fill="none" stroke="${c}" stroke-width="2"/>`}
+ else o+=`<path d="${arcPath(v,r,s,s+d,'sector')}" fill="${c}" fill-opacity="${fill?.14:0}" stroke="none"/><path d="${arcPath(v,r,s,s+d)}" fill="none" stroke="${c}" stroke-width="2"/>`;
+ if(showDeg)o+=label(polar(v,r+20,s+d/2),fmt(d,1)+'°',c,15);
+ return o;
+}
+function centroid(p){return mul(p.reduce(add,[0,0]),1/p.length)}
+function vertexLabels(o,i){const t=(o.labels||'').split(/[,،\s]+/).filter(Boolean);return t[i]??String.fromCharCode(65+i%26)}
+function renderPoly(o){
+ const p=o.pts,c=col(o.color),n=p.length,G=centroid(p);
+ let s=`<path d="${pathOf(p,true)}" fill="${o.fill==='none'?'transparent':col(o.fill)}" fill-opacity="${o.fill==='none'?0:o.fillOp??.3}" pointer-events="all" stroke="${c}" stroke-width="${o.width}" stroke-linejoin="round" ${dashOf(o)}/>`;
+ const area2=p.reduce((t,a,i)=>{const b=p[(i+1)%n];return t+a[0]*b[1]-b[0]*a[1]},0);
+ if(n===3){const i=o.cevFrom||0,A=p[i],B=p[(i+1)%3],C=p[(i+2)%3],bc=sub(C,B),u=norm(bc);
+  if(o.median){const M=mid(B,C);s+=sline(A,M,'#e8590c',2.5)+dot(M,'#e8590c')+label(add(M,[0,18]),'M','#e8590c');
+   for(const [x,y] of [[B,M],[M,C]]){const m=mid(x,y),nv=[-u[1]*7,u[0]*7];s+=sline(add(m,nv),sub(m,nv),'#e8590c',2)}}
+  if(o.altitude){const k=((A[0]-B[0])*u[0]+(A[1]-B[1])*u[1]),H=add(B,mul(u,k));if(k<0)s+=sline(H,B,c,1.5,'stroke-dasharray="5 5"');if(k>Math.hypot(...bc))s+=sline(C,H,c,1.5,'stroke-dasharray="5 5"');
+   s+=sline(A,H,'#2f9e44',2.5)+angleMark(H,A,dist(H,C)>2?C:B,16,'#2f9e44',false,false)+dot(H,'#2f9e44')+label(add(H,[0,18]),'H','#2f9e44')}
+  if(o.bisector){const r=dist(A,B)/(dist(A,B)+dist(A,C)),D=add(B,mul(bc,r));s+=sline(A,D,'#9c36b5',2.5)+dot(D,'#9c36b5')+label(add(D,[0,18]),'D','#9c36b5')+angleMark(A,B,D,30,'#9c36b5',false,false)+angleMark(A,D,C,36,'#9c36b5',false,false)}
+  if(o.perpb){const M=mid(B,C),nv=[-u[1],u[0]];s+=sline(add(M,mul(nv,140)),sub(M,mul(nv,140)),'#1971c2',2.5,'stroke-dasharray="8 5"')+angleMark(M,C,add(M,mul(nv,area2>0?50:-50)),14,'#1971c2',false,false)+dot(M,'#1971c2')}
+ }
+ if(o.right)for(let i=0;i<n;i++){const a=p[i],b=p[(i+1)%n],pr=p[(i+n-1)%n],u=norm(sub(b,a)),w=norm(sub(pr,a));if(Math.abs(u[0]*w[0]+u[1]*w[1])<.02)s+=angleMark(a,b,pr,18,c,false,false)}
+ if(o.diag&&n>3)for(let i=0;i<n;i++)for(let j=i+2;j<n;j++)if(!(i===0&&j===n-1))s+=sline(p[i],p[j],c,1.5,'stroke-dasharray="7 5"');
+ for(let i=0;i<n;i++){const a=p[i],b=p[(i+1)%n],pr=p[(i+n-1)%n],m=mid(a,b);let nv=norm([-(b[1]-a[1]),b[0]-a[0]]);if(area2>0)nv=mul(nv,-1);
+  if(o.meas&&n<=12)s+=label(add(m,mul(nv,18)),fmt(dist(a,b)/UNIT,1),'#1971c2',15);
+  if(o.angles&&n<=10){const u=norm(sub(b,a)),w=norm(sub(pr,a)),cross=u[0]*w[1]-u[1]*w[0];s+=angleMark(a,b,pr,22,'#e8590c',area2>0?cross<0:cross>0,true)}
+  if(o.verts){let d=norm(sub(a,G));s+=dot(a,c,3.5)+label(add(a,mul(d,19)),vertexLabels(o,i),c,20,'middle',true)}}
+ if(o.title)s+=label(G,o.title,c,19);
+ return s;
+}
+function renderCircle(o){
+ const C=o.pts[0],r=dist(C,o.pts[1]),c=col(o.color),q=o.parts||{},A=o.ang||{};
+ let s=`<circle cx="${C[0]}" cy="${C[1]}" r="${r}" fill="${o.fill==='none'?'transparent':col(o.fill)}" fill-opacity="${o.fill==='none'?0:o.fillOp??.3}" pointer-events="all" stroke="${c}" stroke-width="${o.width}" ${dashOf(o)}/>`;
+ const base=-Math.atan2(o.pts[1][1]-C[1],o.pts[1][0]-C[0])*180/Math.PI;
+ const g=(k,d)=>base+(A[k]??d), P_=(k,d)=>polar(C,r,g(k,d));
+ const names=L({r:'نق',d:'القطر',ch:'وتر',arc:'قوس',sec:'قطاع',seg:'قطعة',tan:'مماس',sct:'قاطع'},{r:'r',d:'diameter',ch:'chord',arc:'arc',sec:'sector',seg:'segment',tan:'tangent',sct:'secant'});
+ const tag=(p,k,color)=>o.partNames===false?'':label(p,names[k],color,15);
+ if(q.sector){s+=`<path d="${arcPath(C,r,g('s1',200),g('s2',260),'sector')}" fill="#f59f00" fill-opacity=".38" stroke="#e67700" stroke-width="2.5"/>`+tag(polar(C,r*.62,(g('s1',200)+g('s2',260)+(g('s2',260)<g('s1',200)?360:0))/2),'sec','#e67700')}
+ if(q.segment){s+=`<path d="${arcPath(C,r,g('g1',290),g('g2',350),'segment')}" fill="#12b886" fill-opacity=".38" stroke="#099268" stroke-width="2.5"/>`+tag(polar(C,r*.78,(g('g1',290)+g('g2',350)+(g('g2',350)<g('g1',290)?360:0))/2),'seg','#099268')}
+ if(q.arc){const a=g('a1',20),b=g('a2',100);s+=`<path d="${arcPath(C,r,a,b)}" fill="none" stroke="#e03131" stroke-width="${o.width+4}" stroke-linecap="round"/>`+tag(polar(C,r+22,(a+b+(b<a?360:0))/2),'arc','#e03131')}
+ if(q.concentric){for(const k of [.66,.34])s+=`<circle cx="${C[0]}" cy="${C[1]}" r="${r*k}" fill="none" stroke="${c}" stroke-width="2"/>`}
+ if(q.radius){const p=P_('r',35);s+=sline(C,p,'#1971c2',3)+dot(p,'#1971c2')+tag(add(mid(C,p),[0,-13]),'r','#1971c2')}
+ if(q.diameter){const p=P_('d',165),e=sub(mul(C,2),p);s+=sline(p,e,'#9c36b5',3)+dot(p,'#9c36b5')+dot(e,'#9c36b5')+tag(add(mid(C,e),[0,15]),'d','#9c36b5')}
+ if(q.chord){const p=P_('c1',115),e=P_('c2',215);s+=sline(p,e,'#2f9e44',3)+dot(p,'#2f9e44')+dot(e,'#2f9e44')+tag(mid(p,e),'ch','#2f9e44')}
+ if(q.tangent){const p=P_('t',70),u=norm(sub(p,C)),n=[-u[1],u[0]];s+=sline(add(p,mul(n,r*1.1)),sub(p,mul(n,r*1.1)),'#e8590c',3)+sline(C,p,'#e8590c',1.5,'stroke-dasharray="5 4"')+angleMark(p,C,add(p,mul(n,40)),13,'#e8590c',false,false)+dot(p,'#e8590c')+tag(add(add(p,mul(n,r*.8)),mul(u,15)),'tan','#e8590c')}
+ if(q.secant){const p=P_('k1',140),e=P_('k2',320+0),u=norm(sub(e,p));s+=sline(sub(p,mul(u,r*.5)),add(e,mul(u,r*.5)),'#c2255c',3)+dot(p,'#c2255c')+dot(e,'#c2255c')+tag(add(e,mul(u,r*.62)),'sct','#c2255c')}
+ if(q.center)s+=dot(C,c,5)+label(add(C,[-12,14]),o.centerName||'M',c,19,'middle',true);
+ if(o.meas)s+=label([C[0],C[1]+r+22],L('نق = ','r = ')+fmt(r/UNIT)+'   '+L('المحيط = ','C = ')+fmt(2*Math.PI*r/UNIT)+'   '+L('المساحة = ','A = ')+fmt(Math.PI*(r/UNIT)**2),'#1971c2',15);
+ if(o.title)s+=label([C[0],C[1]-r-18],o.title,c,19);
+ return s;
+}
+function circleHandles(o){const C=o.pts[0],r=dist(C,o.pts[1]),base=-Math.atan2(o.pts[1][1]-C[1],o.pts[1][0]-C[0])*180/Math.PI,q=o.parts||{},A=o.ang||{},h=[];
+ const m={radius:[['r',35]],diameter:[['d',165]],chord:[['c1',115],['c2',215]],arc:[['a1',20],['a2',100]],sector:[['s1',200],['s2',260]],segment:[['g1',290],['g2',350]],tangent:[['t',70]],secant:[['k1',140],['k2',320]]};
+ for(const k in m)if(q[k])for(const [id,d] of m[k])h.push({id,p:polar(C,r,base+(A[id]??d)),base});return h}
+function renderEllipse(o){const [c,a,b]=o.pts,rx=dist(c,a),ry=dist(c,b),rot=Math.atan2(a[1]-c[1],a[0]-c[0])*180/Math.PI,k=col(o.color);
+ const at=`stroke="${k}" stroke-width="${o.width}" fill="${o.fill==='none'?'transparent':col(o.fill)}" fill-opacity="${o.fill==='none'?0:o.fillOp??.3}" pointer-events="all" ${dashOf(o)}`;
+ let s=`<ellipse cx="${c[0]}" cy="${c[1]}" rx="${rx}" ry="${ry}" transform="rotate(${rot} ${c[0]} ${c[1]})" ${at}/>`;
+ if(o.axes)s+=sline(sub(mul(c,2),a),a,'#1971c2',2)+sline(sub(mul(c,2),b),b,'#9c36b5',2)+dot(c,k);
+ if(o.meas)s+=label(mid(c,a),fmt(rx/UNIT),'#1971c2',15)+label(mid(c,b),fmt(ry/UNIT),'#9c36b5',15);
+ if(o.title)s+=label([c[0],c[1]-Math.max(rx,ry)-14],o.title,k,19);return s}
+function renderArcShape(o){const [c,a,b]=o.pts,r=dist(c,a),k=col(o.color);const A=Math.atan2(c[1]-a[1],a[0]-c[0])*180/Math.PI,B=Math.atan2(c[1]-b[1],b[0]-c[0])*180/Math.PI;
+ const B2=dist(a,sub(mul(c,2),b))<1?A+180:B;
+ let s=`<path d="${arcPath(c,r,A,B2,o.mode)}" fill="${o.fill==='none'?'none':col(o.fill)}" fill-opacity="${o.fillOp??.3}" stroke="${k}" stroke-width="${o.width}" stroke-linejoin="round" pointer-events="visible" ${dashOf(o)}/>`;
+ if(o.showC!==false)s+=dot(c,k);if(o.meas)s+=label(add(mid(c,a),[0,16]),L('نق = ','r = ')+fmt(r/UNIT),'#1971c2',15);if(o.title)s+=label([c[0],c[1]+22],o.title,k,19);return s}
+function lineEnds(a,b,kind){const u=norm(sub(b,a));return [kind==='line'?sub(a,mul(u,70)):a,kind==='line'||kind==='ray'?add(b,mul(u,70)):b]}
+function renderLine(o){const [a,b]=o.pts,c=col(o.color),k=o.kind,[p,q]=lineEnds(a,b,k);
+ let s=sline(p,q,c,o.width,dashOf(o))+sline(p,q,'transparent',22);
+ if(k==='arrow'||k==='ray'||k==='line'||k==='darrow'||k==='vector')s+=arrowHead(p,q,c,o.width);
+ if(k==='darrow'||k==='line')s+=arrowHead(q,p,c,o.width);
+ if(k==='segment'||k==='ray'||k==='line')s+=dot(a,c)+(k!=='ray'?dot(b,c):'');if(k==='vector')s+=dot(a,c);
+ if(o.verts)s+=label(add(a,[0,-18]),vertexLabels(o,0),c,20,'middle',true)+label(add(b,[0,-18]),vertexLabels(o,1),c,20,'middle',true);
+ if(o.meas){s+=label(add(mid(a,b),[0,18]),fmt(dist(a,b)/UNIT)+(k==='vector'?'':''),'#1971c2',15);if(k==='vector')s+=label(add(mid(a,b),[0,38]),`(${fmt((b[0]-a[0])/UNIT)}, ${fmt((a[1]-b[1])/UNIT)})`,'#1971c2',15)}
+ if(o.title)s+=label(add(mid(a,b),[0,-18]),o.title,c,19);return s}
+function renderPair(o){ /* two lines: parallel, perpendicular, intersecting, transversal */
+ const [a,b,c,d]=o.pts,k=col(o.color);let s='';
+ for(const [p,q] of [[a,b],[c,d]]){const [m,n]=lineEnds(p,q,'segment');s+=sline(m,n,k,o.width,dashOf(o))+sline(m,n,'transparent',22)+arrowHead(m,n,k,o.width)+arrowHead(n,m,k,o.width)}
+ const den=(b[0]-a[0])*(d[1]-c[1])-(b[1]-a[1])*(d[0]-c[0]);
+ if(Math.abs(den)>1){const t=((c[0]-a[0])*(d[1]-c[1])-(c[1]-a[1])*(d[0]-c[0]))/den,X=add(a,mul(sub(b,a),t));s+=dot(X,'#e8590c')+angleMark(X,b,d,24,'#e8590c',false,o.angles!==false);if(o.angles!==false&&o.rel!=='perp')s+=angleMark(X,d,a,30,'#1971c2',false,true)}
+ else for(const [p,q] of [[a,b],[c,d]]){const m=mid(p,q),u=norm(sub(q,p)),n=[-u[1],u[0]];s+=`<path d="${pathOf([add(sub(m,mul(u,9)),mul(n,8)),add(m,mul(u,3)),sub(sub(m,mul(u,9)),mul(n,8))])}" fill="none" stroke="#e8590c" stroke-width="3"/>`}
+ if(o.verts)o.pts.forEach((p,i)=>s+=label(add(p,[0,-18]),vertexLabels(o,i),k,19,'middle',true));
+ return s}
+function renderAngle(o){const [v,a,b]=o.pts,c=col(o.color);
+ let s=sline(v,a,c,o.width,dashOf(o))+sline(v,b,c,o.width,dashOf(o))+sline(v,a,'transparent',22)+sline(v,b,'transparent',22)+arrowHead(v,a,c,o.width)+arrowHead(v,b,c,o.width)+angleMark(v,a,b,34,'#e8590c',o.reflex,o.meas!==false)+dot(v,c);
+ if(o.bis){let u=norm(add(norm(sub(a,v)),norm(sub(b,v))));if(Math.hypot(...add(norm(sub(a,v)),norm(sub(b,v))))<.01){const w=norm(sub(a,v));u=[w[1],-w[0]]}if(o.reflex)u=mul(u,-1);const e=add(v,mul(u,Math.max(dist(v,a),dist(v,b))));s+=sline(v,e,'#9c36b5',2.5,'stroke-dasharray="8 5"')+angleMark(v,a,e,52,'#9c36b5',false,false)+angleMark(v,e,b,58,'#9c36b5',false,false)}
+ if(o.verts)s+=label(add(v,[-15,17]),vertexLabels(o,0),c,20,'middle',true)+label(add(a,[14,14]),vertexLabels(o,1),c,20,'middle',true)+label(add(b,[14,-14]),vertexLabels(o,2),c,20,'middle',true);
+ return s}
+function renderPbis(o){const [a,b]=o.pts,c=col(o.color),M=mid(a,b),u=norm(sub(b,a)),n=[u[1],-u[0]],h=Math.max(80,dist(a,b)*.55);
+ let s=sline(a,b,c,o.width,dashOf(o))+sline(a,b,'transparent',22)+sline(add(M,mul(n,h)),sub(M,mul(n,h)),'#1971c2',2.5)+angleMark(M,b,add(M,mul(n,40)),18,'#1971c2',false,false)+dot(a,c)+dot(b,c)+dot(M,'#1971c2');
+ for(const m of [mid(a,M),mid(M,b)])s+=sline(add(m,mul(n,9)),sub(m,mul(n,9)),'#e8590c',2.5);
+ s+=label(add(a,[-4,20]),'A',c,20)+label(add(b,[4,20]),'B',c,20)+label(add(M,[14,18]),'M','#1971c2',18);return s}
+function renderPoint(o){const p=o.pts[0],c=col(o.color);return `<circle cx="${p[0]}" cy="${p[1]}" r="16" fill="transparent"/>`+dot(p,c,6)+label(add(p,[0,-19]),(o.title||'A')+(o.meas?` (${fmt(p[0]/UNIT,1)}, ${fmt(-p[1]/UNIT,1)})`:''),c,19)}
+function renderStroke(o){const d=inkPath(o.pts),c=col(o.color);
+ return `<path d="${d}" fill="none" stroke="${c}" stroke-width="${o.width}" stroke-linecap="${o.pen==='marker'?'square':'round'}" stroke-linejoin="round" opacity="${o.op}" ${dashOf(o)} ${o.pen==='pencil'?'filter="url(#pencil)"':''}/><path d="${d}" fill="none" stroke="transparent" stroke-width="${Math.max(18,o.width)}"/>`}
+function textSize(o){const lines=o.text.split('\n');mctx.font=o.size+'px '+FONT;return {lines,w:Math.max(20,...lines.map(l=>mctx.measureText(l).width)),h:lines.length*o.size*1.45}}
+function renderText(o){const {lines,w,h}=textSize(o);o.w=w+16;o.h=h+8;
+ return `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="transparent"/>`+lines.map((l,i)=>{const ar=/[؀-ۿ]/.test(l);return `<text x="${ar?o.x+o.w-8:o.x+8}" y="${o.y+4+o.size*(1.05+i*1.45)}" font-size="${o.size}" font-family="${esc(FONT)}" fill="${col(o.color)}" direction="${ar?'rtl':'ltr'}" text-anchor="start" style="unicode-bidi:plaintext" xml:space="preserve">${esc(l)}</text>`}).join('')}
+function renderMath(o){const b=layoutSeq(o.seq,o.size,col(o.color));o.w=b.w+16;o.h=b.asc+b.desc+12;return `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="transparent"/><g transform="translate(${o.x+8},${o.y+6+b.asc})" style="direction:ltr">${b.svg}</g>`}
+
+/* ---------- coordinate plane & graphs ---------- */
+const PX=(o,x)=>o.x+(x-o.xmin)/(o.xmax-o.xmin)*o.w, PY=(o,y)=>o.y+(o.ymax-y)/(o.ymax-o.ymin)*o.h;
+const WX=(o,px)=>o.xmin+(px-o.x)/o.w*(o.xmax-o.xmin), WY=(o,py)=>o.ymax-(py-o.y)/o.h*(o.ymax-o.ymin);
+function niceStep(range,px){const raw=range/Math.max(2,px/48),m=10**Math.floor(Math.log10(raw));for(const k of [1,2,5,10])if(k*m>=raw)return k*m}
+function piLabel(k){if(k===0)return '0';const s=k<0?'−':'';k=Math.abs(k);if(k%2===0)return s+(k===2?'':k/2)+'π';return s+(k===1?'':k)+'π/2'}
+function graphPath(o,f,lo,hi){
+ const a=Math.max(o.xmin,lo),b=Math.min(o.xmax,hi);if(!(b>a))return '';const n=Math.ceil(o.w*1.5*(b-a)/(o.xmax-o.xmin))+2,span=o.ymax-o.ymin;let d='',pen=false,px,py;
+ const pt=(x,y)=>PX(o,x).toFixed(2)+' '+clamp(PY(o,y),o.y-2000,o.y+o.h+2000).toFixed(2);
+ const edge=(good,bad)=>{for(let k=0;k<40;k++){const m=(good+bad)/2;if(isFinite(f(m)))good=m;else bad=m}return good};
+ for(let i=0;i<=n;i++){const x=a+(b-a)*i/n;let y=f(x);
+  if(!isFinite(y)){if(pen){const e=edge(px,x),ye=f(e);d+='L'+pt(e,ye)}pen=false;px=x;py=y;continue}
+  if(pen&&Math.abs(y-py)>span*.25){const ym=f((x+px)/2),l=Math.min(y,py),h=Math.max(y,py),q=f(px+(x-px)*.25),r=f(px+(x-px)*.75);
+   const jump=!isFinite(ym)||ym<l||ym>h||Math.max(Math.abs(q-py),Math.abs(ym-q),Math.abs(r-ym),Math.abs(y-r))>Math.abs(y-py)*.7;if(jump)pen=false}
+  if(!pen){if(i>0&&!isFinite(py)){const e=edge(x,px);d+='M'+pt(e,f(e))+'L'+pt(x,y)}else d+='M'+pt(x,y);pen=true}else d+='L'+pt(x,y);
+  px=x;py=y}
+ return d;
+}
+function analyse(o){ /* special points of the visible graphs */
+ const out=[],fs=o.funcs.filter(f=>f.visible!==false).map(f=>{try{return {...funcEval(f),color:f.color}}catch(e){return null}}).filter(Boolean);
+ const push=(x,y,type)=>{if(isFinite(x)&&isFinite(y)&&y>=o.ymin&&y<=o.ymax&&x>=o.xmin&&x<=o.xmax&&!out.some(p=>p.type===type&&Math.abs(p.x-x)<1e-4&&Math.abs(p.y-y)<1e-4))out.push({x,y,type})};
+ for(const g of fs){if(g.kind==='v'){if(o.showRoots)push(g.a,0,'root');continue}
+  if(o.showRoots){for(const x of findZeros(g.f,o.xmin,o.xmax))if(Math.abs(g.f(x))<1e-4)push(x,0,'root');const y=g.f(0);push(0,y,'yint')}}
+ if(o.showInter)for(let i=0;i<fs.length;i++)for(let j=i+1;j<fs.length;j++){const a=fs[i],b=fs[j];
+  if(a.kind==='v'&&b.kind==='v')continue;
+  if(a.kind==='v')push(a.a,b.f(a.a),'inter');else if(b.kind==='v')push(b.a,a.f(b.a),'inter');
+  else{const d=x=>a.f(x)-b.f(x);const z=findZeros(d,o.xmin,o.xmax);if(z.length<60)for(const x of z)if(Math.abs(d(x))<1e-4)push(x,a.f(x),'inter')}}
+ return out;
+}
+function renderPlane(o){
+ const bg=DARK?'#222b3d':'#ffffff',ax=DARK?'#e8ecf5':'#27324a',gr=DARK?'#3a465e':'#e1e6ef',id='c'+o.id+(o._thumb||'');
+ const xs=o.pi?Math.PI/2*Math.max(1,Math.round(niceStep(o.xmax-o.xmin,o.w)/(Math.PI/2))):niceStep(o.xmax-o.xmin,o.w), ys=niceStep(o.ymax-o.ymin,o.h);
+ const X0=clamp(PX(o,0),o.x,o.x+o.w),Y0=clamp(PY(o,0),o.y,o.y+o.h);
+ let s=`<clipPath id="${id}"><rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}"/></clipPath><rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="${bg}" fill-opacity="${o.clear?0:1}" stroke="${gr}" pointer-events="all"/><g clip-path="url(#${id})">`;
+ let nums='';
+ for(let i=Math.ceil(o.xmin/xs);i*xs<=o.xmax+1e-9;i++){const x=i*xs,p=PX(o,x);if(o.grid)s+=sline([p,o.y],[p,o.y+o.h],gr,1);
+  if(o.numbers&&i!==0&&p>o.x+14&&p<o.x+o.w-14){const k=Math.round(x/(Math.PI/2));nums+=label([p,clamp(Y0+15,o.y+10,o.y+o.h-10)],o.pi?piLabel(k):fmt(x,4),ax,12)}}
+ for(let i=Math.ceil(o.ymin/ys);i*ys<=o.ymax+1e-9;i++){const y=i*ys,p=PY(o,y);if(o.grid)s+=sline([o.x,p],[o.x+o.w,p],gr,1);
+  if(o.numbers&&i!==0)nums+=label([clamp(X0-8,o.x+28,o.x+o.w-6),p],fmt(y,4),ax,12,'end')}
+ if(o.axes){s+=sline([o.x,Y0],[o.x+o.w,Y0],ax,1.8)+sline([X0,o.y],[X0,o.y+o.h],ax,1.8)+arrowHead([o.x,Y0],[o.x+o.w,Y0],ax,1)+arrowHead([X0,o.y+o.h],[X0,o.y],ax,1);
+  s+=label([o.x+o.w-14,Y0-16],'x',ax,17,'middle',true)+label([X0+16,o.y+14],'y',ax,17,'middle',true);if(o.numbers)nums+=label([X0-11,Y0+14],'0',ax,12)}
+ s+=nums;
+ if(o.quad)for(const [t,x,y] of [[L('الربع الأول','Quadrant I'),.75,.78],[L('الربع الثاني','Quadrant II'),.25,.78],[L('الربع الثالث','Quadrant III'),.25,.22],[L('الربع الرابع','Quadrant IV'),.75,.22]]){const wx=x>.5?o.xmax/2:o.xmin/2,wy=y>.5?o.ymax/2:o.ymin/2;s+=label([PX(o,wx),PY(o,wy)],t,'#7048e8',17)}
+ for(const fn of o.funcs){if(fn.visible===false)continue;let g;try{g=funcEval(fn)}catch(e){continue}
+  const at=`fill="none" stroke="${fn.color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+  if(g.kind==='v')s+=sline([PX(o,g.a),o.y],[PX(o,g.a),o.y+o.h],fn.color,3);
+  else if(g.pieces)for(const q of g.pieces){s+=`<path d="${graphPath(o,q.f,q.a,q.b)}" ${at}/>`;for(const [x,inc] of [[q.a,q.ia],[q.b,q.ib]])if(isFinite(x)){const y=q.f(x);if(isFinite(y))s+=`<circle cx="${PX(o,x)}" cy="${PY(o,y)}" r="5" fill="${inc?fn.color:bg}" stroke="${fn.color}" stroke-width="2.5"/>`}}
+  else s+=`<path d="${graphPath(o,g.f,o.xmin,o.xmax)}" ${at}/>`}
+ if(o.connect&&o.points.length>1)s+=`<path d="${pathOf(o.points.map(p=>[PX(o,p.x),PY(o,p.y)]),o.connect===2)}" fill="none" stroke="#7048e8" stroke-width="2.5"/>`;
+ for(const v of o.vectors||[]){const a=[PX(o,v.x1),PY(o,v.y1)],b=[PX(o,v.x2),PY(o,v.y2)];s+=sline(a,b,'#d6336c',3)+arrowHead(a,b,'#d6336c',3)+label(add(mid(a,b),[0,-14]),`(${fmt(v.x2-v.x1)}, ${fmt(v.y2-v.y1)})`,'#d6336c',14)}
+ const mark=(p,c,t)=>{const q=[PX(o,p.x),PY(o,p.y)];return dot(q,c,5.5)+label([clamp(q[0]+8,o.x+45,o.x+o.w-45),q[1]-15],t,c,14)};
+ if(o.showRoots||o.showInter)for(const p of analyse(o))s+=mark(p,p.type==='inter'?'#d6336c':p.type==='root'?'#2b8a3e':'#e8590c',`(${fmt(p.x)}, ${fmt(p.y)})`);
+ for(const p of o.points)s+=mark(p,p.hl?'#f08c00':'#7048e8',`${p.label||''}(${fmt(p.x)}, ${fmt(p.y)})`)+(p.hl?`<circle cx="${PX(o,p.x)}" cy="${PY(o,p.y)}" r="12" fill="none" stroke="#f08c00" stroke-width="3"/>`:'');
+ s+='</g>';
+ let ly=o.y+18;for(const fn of o.funcs){if(fn.visible===false)continue;const b=layoutSeq(exprToSeq(fn.pieces?'f(x): '+fn.pieces.map(q=>q.expr).join(' , '):fn.expr),17,fn.color);ly+=Math.max(0,b.asc-14);s+=`<rect x="${o.x+7}" y="${ly-b.asc-2}" width="${b.w+10}" height="${b.asc+b.desc+4}" rx="5" fill="${bg}" fill-opacity=".9"/><g transform="translate(${o.x+12},${ly})">${b.svg}</g>`;ly+=b.desc+19}
+ return s;
+}
+
+/* ---------- 3D solids ---------- */
+const SOLIDS={
+ cube:{n:'مكعب|Cube',d:{a:4}},cuboid:{n:'متوازي المستطيلات|Cuboid',d:{l:6,w:4,h:3}},
+ sphere:{n:'كرة|Sphere',d:{r:3}},hemisphere:{n:'نصف كرة|Hemisphere',d:{r:3}},
+ cylinder:{n:'أسطوانة|Cylinder',d:{r:2.5,h:5}},cone:{n:'مخروط|Cone',d:{r:3,h:5}},frustum:{n:'مخروط ناقص|Truncated cone',d:{r:3,r2:1.5,h:4}},
+ prism3:{n:'منشور ثلاثي|Triangular prism',d:{s:4,h:5},sides:3,k:'prism'},prism4:{n:'منشور رباعي|Square prism',d:{s:3.5,h:5},sides:4,k:'prism'},prism5:{n:'منشور خماسي|Pentagonal prism',d:{s:3,h:5},sides:5,k:'prism'},prism6:{n:'منشور سداسي|Hexagonal prism',d:{s:2.5,h:5},sides:6,k:'prism'},
+ pyr3:{n:'هرم ثلاثي|Triangular pyramid',d:{s:5,h:5},sides:3,k:'pyr'},pyr4:{n:'هرم رباعي|Square pyramid',d:{s:5,h:5},sides:4,k:'pyr'},pyr5:{n:'هرم خماسي|Pentagonal pyramid',d:{s:3.5,h:5},sides:5,k:'pyr'},pyr6:{n:'هرم سداسي|Hexagonal pyramid',d:{s:3,h:5},sides:6,k:'pyr'},pyr8:{n:'هرم ثماني|Octagonal pyramid',d:{s:2.3,h:5},sides:8,k:'pyr'},
+ tetra:{n:'رباعي أوجه منتظم|Regular tetrahedron',d:{s:5}},octa:{n:'ثماني أوجه منتظم|Regular octahedron',d:{s:4.5}}};
+const DIMN={a:'طول الحرف|Edge',l:'الطول|Length',w:'العرض|Width',h:'الارتفاع|Height',r:'نصف القطر|Radius',r2:'نصف القطر العلوي|Top radius',s:'ضلع القاعدة|Base side'};
+function mesh(o){
+ const S=SOLIDS[o.shape],d=o.dim,V=[],F=[];let H=0,info={};const N=48;
+ const ring=(n,r,y,off=0)=>[...Array(n)].map((_,i)=>{const a=off+i*2*Math.PI/n;V.push([r*Math.cos(a),y,r*Math.sin(a)]);return V.length-1});
+ const V1=p=>(V.push(p),V.length-1), face=(v,type,smooth)=>F.push({v,type,smooth});
+ const band=(lo,hi,smooth)=>{const n=lo.length;for(let i=0;i<n;i++){const j=(i+1)%n;face([lo[i],lo[j],hi[j],hi[i]],'side',smooth)}};
+ const fan=(lo,ap,smooth)=>{const n=lo.length;for(let i=0;i<n;i++)face([lo[i],lo[(i+1)%n],ap],'side',smooth)};
+ if(o.shape==='cube'||o.shape==='cuboid'){const l=d.a??d.l,w=d.a??d.w,h=d.a??d.h;const off=Math.PI/4;
+  const mk=y=>[[l/2,y,w/2],[-l/2,y,w/2],[-l/2,y,-w/2],[l/2,y,-w/2]].map(V1);const b=mk(-h/2),t=mk(h/2);band(b,t);face(b,'base');face(t,'top');H=h;info={base:b,top:t}}
+ else if(S.k){const n=S.sides,R=d.s/(2*Math.sin(Math.PI/n)),off=Math.PI/2-Math.PI/n;H=d.h;const b=ring(n,R,-H/2,off);face(b,'base');
+  if(S.k==='prism'){const t=ring(n,R,H/2,off);band(b,t);face(t,'top');info={base:b,top:t,R}}else{const a=V1([0,H/2,0]);fan(b,a);info={base:b,apex:a,R}}}
+ else if(o.shape==='cylinder'||o.shape==='frustum'){H=d.h;const r2=o.shape==='frustum'?d.r2:d.r;const b=ring(N,d.r,-H/2),t=ring(N,r2,H/2);band(b,t,true);face(b,'base');face(t,'top');info={base:b,top:t,R:d.r,R2:r2,round:1}}
+ else if(o.shape==='cone'){H=d.h;const b=ring(N,d.r,-H/2),a=V1([0,H/2,0]);fan(b,a,true);face(b,'base');info={base:b,apex:a,R:d.r,round:1}}
+ else if(o.shape==='sphere'||o.shape==='hemisphere'){const hemi=o.shape==='hemisphere',M=hemi?8:16,r=d.r,y0=hemi?-r/2:0;H=hemi?r:2*r;let prev=null,first=null;
+  for(let k=0;k<=M;k++){const lat=(hemi?0:-Math.PI/2)+k*(hemi?Math.PI/2:Math.PI)/M;let cur;const y=y0+r*Math.sin(lat);
+   if(Math.abs(Math.cos(lat))<1e-6){const p=V1([0,y,0]);cur=Array(N).fill(p)}else cur=ring(N,r*Math.cos(lat),y);
+   if(prev)for(let i=0;i<N;i++){const j=(i+1)%N;face([...new Set([prev[i],prev[j],cur[j],cur[i]])],'side',true)}else first=cur;prev=cur}
+  if(hemi)face(first,'base');info={R:r,round:1,sphere:1,hemi,base:first,y0}}
+ else if(o.shape==='tetra'){const s=d.s,R=s/Math.sqrt(3);H=s*Math.sqrt(2/3);const b=ring(3,R,-H/2,Math.PI/6),a=V1([0,H/2,0]);face(b,'base');fan(b,a);info={base:b,apex:a,R}}
+ else if(o.shape==='octa'){const s=d.s,R=s/Math.SQRT2;H=2*R;const m=ring(4,R,0),t=V1([0,R,0]),u=V1([0,-R,0]);fan(m,t);fan(m,u);info={base:m,apex:t,R,mid:1}}
+ return {V,F,H,info};
+}
+function solidMeasures(o){const S=SOLIDS[o.shape],d=o.dim,π=Math.PI;
+ switch(o.shape){
+ case 'cube':return ['V = a³ = '+fmt(d.a**3),'A = 6a² = '+fmt(6*d.a**2)];
+ case 'cuboid':return ['V = l·w·h = '+fmt(d.l*d.w*d.h),'A = 2(lw+lh+wh) = '+fmt(2*(d.l*d.w+d.l*d.h+d.w*d.h))];
+ case 'sphere':return ['V = ⁴⁄₃πr³ = '+fmt(4/3*π*d.r**3),'A = 4πr² = '+fmt(4*π*d.r**2)];
+ case 'hemisphere':return ['V = ⅔πr³ = '+fmt(2/3*π*d.r**3),'A = 3πr² = '+fmt(3*π*d.r**2)];
+ case 'cylinder':return ['V = πr²h = '+fmt(π*d.r**2*d.h),'A = 2πr(r+h) = '+fmt(2*π*d.r*(d.r+d.h))];
+ case 'cone':{const g=Math.hypot(d.r,d.h);return ['l = √(r²+h²) = '+fmt(g),'V = ⅓πr²h = '+fmt(π*d.r**2*d.h/3),'A = πr(r+l) = '+fmt(π*d.r*(d.r+g))]}
+ case 'frustum':{const g=Math.hypot(d.r-d.r2,d.h);return ['V = ⅓πh(R²+Rr+r²) = '+fmt(π*d.h*(d.r**2+d.r*d.r2+d.r2**2)/3),'A = π(R+r)l + πR² + πr² = '+fmt(π*((d.r+d.r2)*g+d.r**2+d.r2**2))]}
+ case 'tetra':return ['V = √2a³/12 = '+fmt(Math.SQRT2*d.s**3/12),'A = √3a² = '+fmt(Math.sqrt(3)*d.s**2)];
+ case 'octa':return ['V = √2a³/3 = '+fmt(Math.SQRT2*d.s**3/3),'A = 2√3a² = '+fmt(2*Math.sqrt(3)*d.s**2)];
+ }
+ const n=S.sides,B=n*d.s**2/(4*Math.tan(Math.PI/n)),ap=d.s/(2*Math.tan(Math.PI/n));
+ if(S.k==='prism')return [L('مساحة القاعدة = ','Base area = ')+fmt(B),'V = B·h = '+fmt(B*d.h),'A = 2B + P·h = '+fmt(2*B+n*d.s*d.h)];
+ const sl=Math.hypot(ap,d.h);return [L('مساحة القاعدة = ','Base area = ')+fmt(B),L('الارتفاع الجانبي = ','Slant height = ')+fmt(sl),'V = ⅓B·h = '+fmt(B*d.h/3),'A = B + ½P·l = '+fmt(B+n*d.s*sl/2)];
+}
+function renderSolid(o){
+ const {V,F,H,info}=mesh(o),q=o.show,cy=Math.cos(o.yaw),sy=Math.sin(o.yaw),cp=Math.cos(o.pitch),sp=Math.sin(o.pitch),k=o.scale;
+ const rot=p=>{const x=p[0]*cy+p[2]*sy,z=-p[0]*sy+p[2]*cy;return [x,p[1]*cp-z*sp,p[1]*sp+z*cp]};
+ const scr=r=>[o.x+r[0]*k,o.y-r[1]*k], proj=p=>scr(rot(p));
+ const R=V.map(rot),S2=R.map(scr),cen=R.reduce((a,p)=>[a[0]+p[0]/R.length,a[1]+p[1]/R.length,a[2]+p[2]/R.length],[0,0,0]);
+ const edges=new Map();
+ F.forEach((f,fi)=>{const p=f.v.map(i=>R[i]);let n=[0,0,0];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];n[0]+=(a[1]-b[1])*(a[2]+b[2]);n[1]+=(a[2]-b[2])*(a[0]+b[0]);n[2]+=(a[0]-b[0])*(a[1]+b[1])}
+  const m=Math.hypot(...n)||1;n=n.map(v=>v/m);const fc=p.reduce((a,v)=>[a[0]+v[0]/p.length,a[1]+v[1]/p.length,a[2]+v[2]/p.length],[0,0,0]);
+  if(n[0]*(fc[0]-cen[0])+n[1]*(fc[1]-cen[1])+n[2]*(fc[2]-cen[2])<0)n=n.map(v=>-v);f.n=n;f.front=n[2]>1e-6;f.z=fc[2];
+  f.v.forEach((a,i)=>{const b=f.v[(i+1)%f.v.length];if(a===b)return;const key=a<b?a+'_'+b:b+'_'+a;(edges.get(key)||edges.set(key,{a,b,f:[]}).get(key)).f.push(fi)})});
+ const baseColor=o.fill==='none'?'#4c7dff':col(o.fill),op=o.fill==='none'?.04:o.fillOp??.42,pal=['#4c7dff','#12b886','#f59f00','#e64980','#7950f2','#15aabf','#82c91e','#fd7e14'];
+ let s='',hl='';
+ const smoothCount=F.filter(f=>!f.smooth).length;
+ F.map((f,i)=>[f,i]).sort((a,b)=>a[0].z-b[0].z).forEach(([f,i])=>{let c=baseColor,a=op;
+  if(q.faces&&!f.smooth)c=pal[i%pal.length],a=.5;
+  if(q.base&&f.type==='base'){c='#f59f00';a=.65}
+  const light=f.n[0]*-.4+f.n[1]*.55+f.n[2]*.73,shade=f.front?Math.max(0,1-light)*.28:0;
+  const d=pathOf(f.v.map(i=>S2[i]),true);
+  if(!f.front&&!(q.base&&f.type==='base'))a*=.25;
+  s+=`<path d="${d}" fill="${c}" fill-opacity="${a}" stroke="none" pointer-events="all"/>`;
+  if(f.front&&shade>.01)s+=`<path d="${d}" fill="#0b1a45" fill-opacity="${shade*(o.fill==='none'?.3:1)}"/>`;
+  if(o.face>0&&!f.smooth&&F.filter(x=>!x.smooth).indexOf(f)===(o.face-1)%smoothCount)hl=`<path d="${d}" fill="#ff2d8d" fill-opacity=".5" stroke="#d6006c" stroke-width="3"/>`});
+ const ec=col(o.color),w=o.width;let hid='',vis='';
+ for(const e of edges.values()){const f=e.f.map(i=>F[i]),front=f.some(x=>x.front),smooth=f.every(x=>x.smooth),sil=f.length===2&&f[0].front!==f[1].front;
+  if(smooth&&!sil)continue;
+  const c=q.edges?'#e8590c':ec,ww=q.edges?w+1.5:w;
+  if(front)vis+=sline(S2[e.a],S2[e.b],c,ww);else if(q.hidden)hid+=sline(S2[e.a],S2[e.b],c,Math.max(1.2,ww-1),'stroke-dasharray="6 6" opacity=".7"')}
+ s+=hid+hl;
+ const dim=(a,b,c,t,off=[16,0])=>sline(a,b,c,3,'stroke-dasharray="9 4"')+dot(a,c,4)+dot(b,c,4)+label(add(mid(a,b),off),t,c,17);
+ const bottom=info.sphere?(info.hemi?info.y0:0):info.mid?0:-H/2, top=info.sphere?info.R+(info.hemi?info.y0:0):H/2;
+ if(info.sphere){const rr=info.R,y=info.hemi?info.y0:0;
+  const ringLine=(fn,c)=>{let a='',b='';for(let i=0;i<72;i++){const p=rot(fn(i/72*2*Math.PI)),n=rot(fn((i+1)/72*2*Math.PI));if(p[2]+n[2]>=0)a+=sline(scr(p),scr(n),c,1.8);else if(q.hidden)b+=i%2?'':sline(scr(p),scr(n),c,1.3,'opacity=".7"')}return b+a};
+  if(!info.hemi)s+=ringLine(t=>[rr*Math.cos(t),y,rr*Math.sin(t)],q.base?'#e67700':ec)}
+ s+=vis;
+ const O=[0,bottom,0],tp=[0,top,0],R0=info.R;
+ if(q.height){s+=dim(proj(O),proj(tp),'#2f9e44',L('ع = ','h = ')+fmt(top-bottom),[30,0]);if(R0)s+=angleMark(proj(O),proj(tp),proj([R0*.6,bottom,0]),12,'#2f9e44',false,false,false)}
+ if(q.radius&&R0)s+=dim(proj(O),proj([R0,bottom,0]),'#1971c2',L('نق = ','r = ')+fmt(R0),[0,16]);
+ if(q.diameter&&R0)s+=dim(proj([0,bottom,-R0]),proj([0,bottom,R0]),'#9c36b5',L('ق = ','d = ')+fmt(2*R0),[0,-15]);
+ if(q.slant&&info.apex!==undefined){let a,t;if(info.round){const cands=[[R0*cy,-H/2,R0*sy],[-R0*cy,-H/2,-R0*sy]];a=cands[0];t=L('ل = ','l = ')+fmt(Math.hypot(R0,H))}
+  else{const b=info.base;let best=null;for(let i=0;i<b.length;i++){const m=V[b[i]].map((v,j)=>(v+V[b[(i+1)%b.length]][j])/2),z=rot(m)[2];if(!best||z>best.z)best={m,z}}a=best.m;t=L('ل = ','l = ')+fmt(Math.hypot(a[0],a[2],V[info.apex][1]-a[1]));s+=sline(proj(O),proj(a),'#e03131',1.8,'stroke-dasharray="4 4"')}
+  s+=dim(proj(V[info.apex]),proj(a),'#e03131',t,[24,-4])}
+ if(q.apex&&info.apex!==undefined){const p=S2[info.apex];s+=dot(p,'#e03131',7)+label(add(p,[0,-20]),L('الرأس','Apex'),'#e03131',17)}
+ if(q.center||q.radius&&info.sphere)s+=dot(proj(O),ec,5)+label(add(proj(O),[-14,14]),'M',ec,17);
+ if(q.verts&&!info.round){const G=scr(cen);S2.forEach((p,i)=>s+=dot(p,ec,3.5)+label(add(p,mul(norm(sub(p,G)),17)),String.fromCharCode(65+i%26),ec,18,'middle',true))}
+ const ys=S2.map(p=>p[1]),ly=Math.max(...ys)+26;
+ if(q.base)s+=label([o.x,ly],L('القاعدة','Base'),'#e67700',17);
+ if(o.title)s+=label([o.x,Math.min(...ys)-34],o.title,ec,19);
+ if(q.laws)solidMeasures(o).forEach((t,i)=>s+=label([o.x,ly+26+i*23],t,'#1971c2',16));
+ return s;
+}
+const RENDER={stroke:renderStroke,poly:renderPoly,circle:renderCircle,ellipse:renderEllipse,arc:renderArcShape,line:renderLine,pair:renderPair,angle:renderAngle,pbis:renderPbis,point:renderPoint,text:renderText,math:renderMath,plane:renderPlane,solid:renderSolid};
+function objSVG(o){try{let s=RENDER[o.type](o);if(o.rot&&(o.type==='text'||o.type==='math'))s=`<g transform="rotate(${o.rot} ${o.x+o.w/2} ${o.y+o.h/2})">${s}</g>`;return s}catch(e){console.error(e);return ''}}
+function bbox(o){
+ if(o.type==='plane')return [o.x,o.y,o.x+o.w,o.y+o.h];
+ if(o.type==='text'||o.type==='math'){const c=[o.x+o.w/2,o.y+o.h/2],a=(o.rot||0)*Math.PI/180;return boxOf([[o.x,o.y],[o.x+o.w,o.y],[o.x,o.y+o.h],[o.x+o.w,o.y+o.h]].map(p=>rotP(p,c,a)))}
+ if(o.type==='solid'){const {V}=mesh(o),cy=Math.cos(o.yaw),sy=Math.sin(o.yaw),cp=Math.cos(o.pitch),sp=Math.sin(o.pitch);return boxOf(V.map(p=>{const x=p[0]*cy+p[2]*sy,z=-p[0]*sy+p[2]*cy;return [o.x+x*o.scale,o.y-(p[1]*cp-z*sp)*o.scale]}))}
+ if(o.type==='circle'){const c=o.pts[0],r=dist(c,o.pts[1]);return [c[0]-r,c[1]-r,c[0]+r,c[1]+r]}
+ if(o.type==='ellipse'){const [c,a,b]=o.pts,u=sub(a,c),v=sub(b,c),x=Math.hypot(u[0],v[0]),y=Math.hypot(u[1],v[1]);return [c[0]-x,c[1]-y,c[0]+x,c[1]+y]}
+ if(o.type==='arc'){const [c,a,b]=o.pts,r=dist(c,a),A=Math.atan2(c[1]-a[1],a[0]-c[0]),B=Math.atan2(c[1]-b[1],b[0]-c[0]);let d=((B-A)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);if(dist(a,sub(mul(c,2),b))<1)d=Math.PI;const p=[...Array(25)].map((_,i)=>polar(c,r,(A+d*i/24)*180/Math.PI));if(o.mode==='sector')p.push(c);return boxOf(p)}
+ return boxOf(o.pts);
+}
+function boxOf(p){let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;for(const [x,y] of p){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}return [a,b,c,d]}
+function translate(o,dx,dy){if(o.pts)o.pts=o.pts.map(p=>[p[0]+dx,p[1]+dy]);else{o.x+=dx;o.y+=dy}}
+function scaleObj(o,c,k){const f=p=>[c[0]+(p[0]-c[0])*k,c[1]+(p[1]-c[1])*k];
+ if(o.pts)o.pts=o.pts.map(f);else{[o.x,o.y]=f([o.x,o.y]);if(o.type==='plane'){o.w*=k;o.h*=k}else if(o.type==='solid')o.scale*=k;else{o.size*=k;o.w*=k;o.h*=k}}}
+function rotateObj(o,c,a){if(o.pts)o.pts=o.pts.map(p=>rotP(p,c,a));
+ else if(o.type==='solid')o.yaw+=a;else if(o.type!=='plane'){const m=rotP([o.x+o.w/2,o.y+o.h/2],c,a);o.x=m[0]-o.w/2;o.y=m[1]-o.h/2;o.rot=((o.rot||0)+a*180/Math.PI)%360}}
+
+/* ---------- state ---------- */
+const newSlide=(name='')=>({id:uid(),name,bg:'white',bgColor:'#ffffff',objects:[],view:{x:0,y:0,z:1}});
+let project={app:'MathBoard',version:1,slides:[newSlide()],current:0};
+let settings={lang:'ar',recognize:true,penOnly:false,seen:false};
+const S=()=>project.slides[project.current];
+const T={tool:'pen',pen:'pen',colors:{pen:'ink',thin:'ink',thick:'#1971c2',marker:'#ffd43b',pencil:'#495057'},widths:{pen:4,thin:2,thick:9,marker:22,pencil:2.5},ops:{pen:1,thin:1,thick:1,marker:.38,pencil:.8},dash:'solid',line:'segment',erase:'part',eraseR:16,planeMode:'move',solidMode:'rotate'};
+let sel=null, clip=null;
+const selObj=()=>S().objects.find(o=>o.id===sel);
+const isDark=s=>{if(s.bg==='dark')return true;if(s.bg!=='custom')return false;const h=s.bgColor.slice(1);const [r,g,b]=[0,2,4].map(i=>parseInt(h.substr(i,2),16));return r*.3+g*.6+b*.1<120};
+const bgFill=s=>({white:'#ffffff',blank:'#f1f3f5',cream:'#fbf5e6',dark:'#1c2433',graph:'#fbfffb',grid:'#ffffff',dots:'#ffffff',coord:'#ffffff',custom:s.bgColor})[s.bg]||'#ffffff';
+function bgSVG(s,x,y,w,h,suffix=''){
+ const dark=isDark(s),line=dark?'#3b4762':'#dbe3ef',id='bg'+s.id+suffix;let d='',p='';
+ const rect=f=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;
+ if(s.bg==='graph'){p=`<pattern id="${id}" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M8 0V40M16 0V40M24 0V40M32 0V40M0 8H40M0 16H40M0 24H40M0 32H40" stroke="#d3efdb" stroke-width=".7" fill="none"/><path d="M0 0H40M0 0V40" stroke="#8fd3a4" stroke-width="1.2" fill="none"/></pattern>`}
+ else if(s.bg==='grid'||s.bg==='coord'){p=`<pattern id="${id}" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M0 0H40M0 0V40" stroke="${line}" stroke-width="1.2" fill="none"/></pattern>`}
+ else if(s.bg==='dots'){p=`<pattern id="${id}" x="-20" y="-20" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="1.8" fill="#9aa8c0"/></pattern>`}
+ d=rect(bgFill(s));if(p)d+=`<defs>${p}</defs>`+rect(`url(#${id})`);
+ if(s.bg==='coord'){const c='#43506b';d+=sline([x,0],[x+w,0],c,2)+sline([0,y],[0,y+h],c,2);const step=40;for(let i=Math.ceil(x/step);i*step<x+w;i++)if(i)d+=`<text x="${i*step}" y="16" font-size="12" fill="${c}" text-anchor="middle">${i}</text>`;for(let i=Math.ceil(y/step);i*step<y+h;i++)if(i)d+=`<text x="-7" y="${i*step+4}" font-size="12" fill="${c}" text-anchor="end">${-i}</text>`}
+ return d;
+}
+const DEFS='<defs><filter id="pencil" x="-5%" y="-5%" width="110%" height="110%" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2"/></filter></defs>';
+function slideSVG(s,W,suffix){ /* standalone SVG of a slide; returns {svg,w,h} */
+ const keep=DARK;DARK=isDark(s);
+ const objs=s.objects.map(o=>({...o,_thumb:suffix}));
+ let x0=-640,y0=-360,x1=640,y1=360;
+ if(objs.length){const b=objs.map(bbox);const u=[Math.min(...b.map(q=>q[0]))-60,Math.min(...b.map(q=>q[1]))-60,Math.max(...b.map(q=>q[2]))+60,Math.max(...b.map(q=>q[3]))+70];
+  const cx=(u[0]+u[2])/2,cy=(u[1]+u[3])/2;let w=Math.max(u[2]-u[0],960),h=Math.max(u[3]-u[1],540);if(w/h<16/9)w=h*16/9;else h=w*9/16;x0=cx-w/2;y0=cy-h/2;x1=cx+w/2;y1=cy+h/2}
+ const w=x1-x0,h=y1-y0,H=W*h/w;
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${x0} ${y0} ${w} ${h}" direction="ltr">${DEFS}${bgSVG(s,x0,y0,w,h,suffix)}${objs.map(objSVG).join('')}</svg>`;
+ DARK=keep;return {svg,w:W,h:H};
+}
+
+/* ---------- history ---------- */
+const hist=new Map();
+const snap=s=>JSON.stringify({objects:s.objects,bg:s.bg,bgColor:s.bgColor});
+function H(s=S()){let h=hist.get(s.id);if(!h){h={u:[],r:[],last:snap(s)};hist.set(s.id,h)}return h}
+function commit(){const h=H(),n=snap(S());if(n===h.last)return;h.u.push(h.last);if(h.u.length>150)h.u.shift();h.r=[];h.last=n;scheduleSave();updateTop();refreshThumb()}
+function travel(from,to){const h=H();if(!h[from].length)return;h[to].push(h.last);h.last=h[from].pop();Object.assign(S(),JSON.parse(h.last));if(!selObj())sel=null;render();renderPanel();scheduleSave();updateTop();refreshThumb()}
+const undo=()=>travel('u','r'), redo=()=>travel('r','u');
+
+/* ---------- board rendering ---------- */
+let svg,gBg,gObj,gSel,ink,ictx,board;
+function size(){return [board.clientWidth,board.clientHeight]}
+function toWorld(e){const r=board.getBoundingClientRect(),v=S().view,[w,h]=size();return [(e.clientX-r.left-w/2)/v.z+v.x,(e.clientY-r.top-h/2)/v.z+v.y]}
+function toScreen(p){const v=S().view,[w,h]=size();return [(p[0]-v.x)*v.z+w/2,(p[1]-v.y)*v.z+h/2]}
+function renderView(){const v=S().view,[w,h]=size(),tr=`translate(${w/2-v.x*v.z},${h/2-v.y*v.z}) scale(${v.z})`;
+ gObj.setAttribute('transform',tr);gBg.setAttribute('transform',tr);gBg.innerHTML=bgSVG(S(),v.x-w/2/v.z-50,v.y-h/2/v.z-50,w/v.z+100,h/v.z+100);renderSel();const z=$('#zoomVal');if(z)z.textContent=Math.round(v.z*100)+'%'}
+function render(){DARK=isDark(S());gObj.innerHTML=S().objects.map(o=>`<g data-id="${o.id}">${objSVG(o)}</g>`).join('');renderView();$('#empty').hidden=S().objects.length>0}
+function redraw(o){DARK=isDark(S());const g=gObj.querySelector(`[data-id="${o.id}"]`);if(g)g.innerHTML=objSVG(o);else render();renderSel()}
+function handlesOf(o){
+ const h=[];
+ if(o.type==='circle'){h.push({k:'pt',i:1,p:o.pts[1],c:'#3563e9'});for(const q of circleHandles(o))h.push({k:'cir',id:q.id,base:q.base,p:q.p,c:'#e8590c'})}
+ else if(o.type==='ellipse')h.push({k:'ell',i:1,p:o.pts[1],c:'#e8590c'},{k:'ell',i:2,p:o.pts[2],c:'#e8590c'});
+ else if(o.pts&&o.type!=='stroke'&&o.pts.length<=14)o.pts.forEach((p,i)=>h.push({k:'pt',i,p,c:'#e8590c'}));
+ return h;
+}
+function renderSel(){
+ const o=selObj();if(!o||T.tool!=='select'){gSel.innerHTML='';return}
+ const b=bbox(o),a=toScreen([b[0],b[1]]),c=toScreen([b[2],b[3]]),pad=10;const x=a[0]-pad,y=a[1]-pad,w=c[0]-a[0]+pad*2,h=c[1]-a[1]+pad*2,[W,Hh]=size();
+ let s=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#3563e9" stroke-width="1.5" stroke-dasharray="6 4" pointer-events="none"/>`;
+ const knob=(k,px,py,icon,title)=>{px=clamp(px,18,W-18);py=clamp(py,18,Hh-18);return `<g data-h="${k}" style="cursor:pointer"><title>${title}</title><circle cx="${px}" cy="${py}" r="22" fill="transparent"/><circle cx="${px}" cy="${py}" r="15" fill="#3563e9" stroke="#fff" stroke-width="2"/><g transform="translate(${px-10},${py-10}) scale(.833)" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"><path d="${icon}"/></g></g>`};
+ s+=knob('move',x,y,ICON.move,L('تحريك','Move'))+knob('size',x+w,y+h,ICON.size,L('تكبير وتصغير','Resize'));
+ if(o.type!=='plane')s+=`<path d="M${x+w/2} ${y}v-26" stroke="#3563e9" pointer-events="none"/>`+knob('rot',x+w/2,y-30,ICON.rot,L('تدوير','Rotate'));
+ handlesOf(o).forEach((q,i)=>{const p=toScreen(q.p);s+=`<g data-h="v" data-i="${i}" style="cursor:crosshair"><circle cx="${p[0]}" cy="${p[1]}" r="17" fill="transparent"/><circle cx="${p[0]}" cy="${p[1]}" r="7" fill="#fff" stroke="${q.c}" stroke-width="3"/></g>`});
+ gSel.innerHTML=s;
+}
+function select(id){sel=id;renderSel();renderPanel()}
+function addObj(o,pick=true){o.id=o.id||uid();S().objects.push(o);render();commit();if(pick){setTool('select');select(o.id)}return o}
+function delObj(id=sel){S().objects=S().objects.filter(o=>o.id!==id);if(sel===id)sel=null;render();renderPanel();commit()}
+function duplicate(o=selObj()){if(!o)return;const n=clone(o);n.id=uid();translate(n,30,30);addObj(n)}
+function copySel(){const o=selObj();if(o){clip=clone(o);toast(L('تم النسخ','Copied'))}}
+function paste(){if(!clip)return toast(L('لا يوجد شيء للصق. حدّد عنصرًا ثم اضغط «نسخ».','Nothing to paste. Select an item and press Copy.'));const n=clone(clip);n.id=uid();translate(n,35,35);clip=clone(n);addObj(n)}
+function reorder(front){const o=selObj();if(!o)return;const a=S().objects.filter(q=>q!==o);front?a.push(o):a.unshift(o);S().objects=a;render();commit()}
+function viewCenter(){const v=S().view,panelOpen=board.clientWidth>800?0:0;return [v.x+panelOpen,v.y]}
+function insertSpot(){const c=viewCenter(),v=S().view,n=S().objects.filter(o=>o.type!=='stroke').length%5;return [c[0]+n*28/v.z,c[1]+n*24/v.z]}
+/* fit a new object to the visible board */
+function place(o){if(o.type==='text'||o.type==='math')objSVG(o);const b=bbox(o),[w,h]=size(),v=S().view,bw=b[2]-b[0],bh=b[3]-b[1],k=Math.min(1,w*.72/v.z/(bw||1),h*.64/v.z/(bh||1));
+ if(k<1)scaleObj(o,[(b[0]+b[2])/2,(b[1]+b[3])/2],k);const q=bbox(o),s=insertSpot();translate(o,s[0]-(q[0]+q[2])/2,s[1]-(q[1]+q[3])/2);return addObj(o)}
+function zoomAt(k,sx,sy){const v=S().view,[w,h]=size();sx??=w/2;sy??=h/2;const z=clamp(v.z*k,.2,5),wx=(sx-w/2)/v.z+v.x,wy=(sy-h/2)/v.z+v.y;v.z=z;v.x=wx-(sx-w/2)/z;v.y=wy-(sy-h/2)/z;renderView();scheduleSave()}
+function resetView(){S().view={x:0,y:0,z:1};renderView();scheduleSave()}
+
+/* ---------- tools ---------- */
+function setTool(t){T.tool=t;if(t!=='select')sel=null;if(t!=='point')T.pointPlane=null;board.dataset.tool=t;renderSel();renderPanel();updateToolbar();renderOptions()}
+
+/* ---------- plane helpers ---------- */
+function planeZoom(o,k,cx,cy){cx??=(o.xmin+o.xmax)/2;cy??=(o.ymin+o.ymax)/2;if((o.xmax-o.xmin)*k>2000||(o.xmax-o.xmin)*k<.05)return;o.xmin=cx+(o.xmin-cx)*k;o.xmax=cx+(o.xmax-cx)*k;o.ymin=cy+(o.ymin-cy)*k;o.ymax=cy+(o.ymax-cy)*k}
+function planeSnap(o,w){ /* snap a tap to a special point, a curve or the half grid */
+ let x=WX(o,w[0]),y=WY(o,w[1]);const near=(a,b,r=14)=>Math.hypot(PX(o,a)-w[0],PY(o,b)-w[1])<r/S().view.z;
+ for(const p of analyse({...o,showRoots:true,showInter:true}))if(near(p.x,p.y))return {x:p.x,y:p.y};
+ const st=niceStep(o.xmax-o.xmin,o.w)/2,sty=niceStep(o.ymax-o.ymin,o.h)/2,gx=Math.round(x/st)*st,gy=Math.round(y/sty)*sty;
+ for(const f of o.funcs){if(f.visible===false)continue;let g;try{g=funcEval(f)}catch(e){continue}
+  if(g.kind==='v'){if(Math.abs(PX(o,g.a)-w[0])<14)return {x:g.a,y:+gy.toFixed(6)};continue}
+  for(const X of [gx,x]){const Y=g.f(X);if(isFinite(Y)&&near(X,Y,16))return {x:+X.toFixed(3),y:+Y.toFixed(3)}}}
+ return {x:+gx.toFixed(6),y:+gy.toFixed(6)};
+}
+function addPlanePoint(o,p){const i=o.points.length;o.points.push({x:p.x,y:p.y,label:String.fromCharCode(65+i%26)})}
+
+/* ---------- eraser ---------- */
+function eraseAt(w){
+ const r=T.eraseR/S().view.z;let changed=false;const out=[];
+ for(const o of S().objects){
+  if(o.type==='stroke'&&T.erase==='part'){
+   const b=bbox(o);if(w[0]<b[0]-r-o.width||w[0]>b[2]+r+o.width||w[1]<b[1]-r-o.width||w[1]>b[3]+r+o.width){out.push(o);continue}
+   const rr=r+o.width/2,dense=[o.pts[0]];for(let i=1;i<o.pts.length;i++){const a=o.pts[i-1],c=o.pts[i],n=Math.ceil(dist(a,c)/3)||1;for(let k=1;k<=n;k++)dense.push([a[0]+(c[0]-a[0])*k/n,a[1]+(c[1]-a[1])*k/n])}
+   if(!dense.some(p=>dist(p,w)<rr)){out.push(o);continue}
+   changed=true;let run=[];const flush=()=>{if(run.length>1)out.push({...o,id:uid(),pts:run});run=[]};
+   for(const p of dense)if(dist(p,w)<rr)flush();else run.push(p);flush();continue}
+  out.push(o);
+ }
+ if(T.erase==='object'){const rect=board.getBoundingClientRect(),s=toScreen(w),ids=new Set();
+  for(const [dx,dy] of [[0,0],[8,0],[-8,0],[0,8],[0,-8]]){const g=document.elementFromPoint(rect.left+s[0]+dx,rect.top+s[1]+dy)?.closest?.('[data-id]');if(g)ids.add(g.dataset.id)}
+  if(ids.size){S().objects=S().objects.filter(o=>!ids.has(o.id));changed=true;if(ids.has(sel))sel=null;render()}return changed}
+ if(changed){S().objects=out;render()}return changed;
+}
+
+/* ---------- smart recognition ---------- */
+function segDist(p,a,b){const u=sub(b,a),l=u[0]*u[0]+u[1]*u[1]||1,t=clamp(((p[0]-a[0])*u[0]+(p[1]-a[1])*u[1])/l,0,1);return dist(p,add(a,mul(u,t)))}
+function rdp(p,eps){if(p.length<3)return p;let m=0,k=0;for(let i=1;i<p.length-1;i++){const d=segDist(p[i],p[0],p[p.length-1]);if(d>m){m=d;k=i}}return m>eps?[...rdp(p.slice(0,k+1),eps).slice(0,-1),...rdp(p.slice(k),eps)]:[p[0],p[p.length-1]]}
+function recognize(pts){
+ const b=boxOf(pts),diag=Math.hypot(b[2]-b[0],b[3]-b[1]);if(diag<60||pts.length<6)return null;
+ let len=0;for(let i=1;i<pts.length;i++)len+=dist(pts[i-1],pts[i]);
+ const a=pts[0],z=pts[pts.length-1];
+ if(dist(a,z)/len>.93&&Math.max(...pts.map(p=>segDist(p,a,z)))<Math.max(9,len*.045)){let e=z.slice();if(Math.abs(e[1]-a[1])<len*.05)e=[z[0],a[1]];if(Math.abs(e[0]-a[0])<len*.05)e=[a[0],z[1]];return {name:L('قطعة مستقيمة','straight line'),o:{type:'line',kind:'plain',pts:[a,e]}}}
+ if(dist(a,z)>Math.max(35,len*.16))return null;
+ const eq=[pts[0]];let acc=0;for(let i=1;i<pts.length;i++){let p=pts[i-1];let d=dist(p,pts[i]);while(acc+d>=len/80){const t=(len/80-acc)/d;p=[p[0]+(pts[i][0]-p[0])*t,p[1]+(pts[i][1]-p[1])*t];eq.push(p);d=dist(p,pts[i]);acc=0}acc+=d}
+ const c=centroid(eq),rs=eq.map(p=>dist(p,c)),mr=rs.reduce((s,v)=>s+v,0)/rs.length,dev=Math.sqrt(rs.reduce((s,v)=>s+(v-mr)**2,0)/rs.length)/mr;
+ /* corners */
+ let far=0;eq.forEach((p,i)=>{if(dist(p,c)>dist(eq[far],c))far=i});const ring=[...eq.slice(far),...eq.slice(0,far)];ring.push(ring[0]);
+ let half=0;ring.forEach((p,i)=>{if(dist(p,ring[0])>dist(ring[half],ring[0]))half=i});
+ let v=[...rdp(ring.slice(0,half+1),diag*.07).slice(0,-1),...rdp(ring.slice(half),diag*.07).slice(0,-1)];
+ for(let i=0;i<v.length&&v.length>3;i++){const p=v[(i+v.length-1)%v.length],q=v[i],n=v[(i+1)%v.length];const u=norm(sub(p,q)),w=norm(sub(n,q));if(u[0]*w[0]+u[1]*w[1]<-.88||dist(q,n)<diag*.09){v.splice(i,1);i=-1}}
+ const fit=v.length>=3?eq.reduce((s,p)=>s+Math.min(...v.map((q,i)=>segDist(p,q,v[(i+1)%v.length]))),0)/eq.length/diag:1;
+ if(v.length===3&&fit<.03)return {name:L('مثلث','triangle'),o:{type:'poly',pts:v}};
+ if(v.length===4&&fit<.028){let best=null;for(let d=0;d<90;d++){const t=d*Math.PI/180,q=boxOf(eq.map(p=>rotP(p,c,-t))),A=(q[2]-q[0])*(q[3]-q[1]);if(!best||A<best.A)best={A,t,q}}
+  const right=v.every((q,i)=>{const u=norm(sub(v[(i+3)%4],q)),w=norm(sub(v[(i+1)%4],q));return Math.abs(u[0]*w[0]+u[1]*w[1])<.34});
+  if(right){let {t,q}=best;if(t<.14)t=0;if(t>Math.PI/2-.14){t=Math.PI/2;}if(t===0||t===Math.PI/2)q=boxOf(eq.map(p=>rotP(p,c,-t)));let w=q[2]-q[0],h=q[3]-q[1];const sq=Math.abs(w-h)/Math.max(w,h)<.1;
+   const mx=(q[0]+q[2])/2,my=(q[1]+q[3])/2;if(sq)w=h=(w+h)/2;const r=[[mx-w/2,my-h/2],[mx+w/2,my-h/2],[mx+w/2,my+h/2],[mx-w/2,my+h/2]].map(p=>rotP(p,c,t));return {name:sq?L('مربع','square'):L('مستطيل','rectangle'),o:{type:'poly',pts:r}}}
+  return {name:L('شكل رباعي','quadrilateral'),o:{type:'poly',pts:v}}}
+ if(dev<.12)return {name:L('دائرة','circle'),o:{type:'circle',pts:[c,[c[0]+mr,c[1]]],parts:{}}};
+ const w=(b[2]-b[0])/2,h=(b[3]-b[1])/2,m=[(b[0]+b[2])/2,(b[1]+b[3])/2];
+ const err=eq.reduce((s,p)=>s+Math.abs(Math.hypot((p[0]-m[0])/w,(p[1]-m[1])/h)-1),0)/eq.length;
+ if(err<.085)return {name:L('شكل بيضاوي','ellipse'),o:{type:'ellipse',pts:[m,[m[0]+w,m[1]],[m[0],m[1]+h]]}};
+ return null;
+}
+let suggestTimer;
+function suggest(stroke){
+ const r=recognize(stroke.pts);hideSuggest();if(!r)return;
+ const d=$('#suggest');d.innerHTML=`<div><b>${L('هل تريد تحويل الرسم إلى شكل هندسي منتظم؟','Turn your drawing into a clean shape?')}</b><small>${esc(r.name)}</small></div><button class="btn primary" id="sy">${L('نعم','Yes')}</button><button class="btn" id="sn">${L('لا','No')}</button>`;d.hidden=false;
+ $('#sy').onclick=()=>{const i=S().objects.findIndex(o=>o.id===stroke.id);if(i>=0){S().objects[i]={...r.o,id:stroke.id,color:stroke.color,width:Math.max(2.5,Math.min(stroke.width,8)),fill:'none'};render();commit()}hideSuggest()};
+ $('#sn').onclick=hideSuggest;suggestTimer=setTimeout(hideSuggest,7000);
+}
+function hideSuggest(){clearTimeout(suggestTimer);const d=$('#suggest');if(d)d.hidden=true}
+
+/* ---------- pointer handling ---------- */
+let act=null;const touches=new Map();let lastPen=0,spaceDown=false;
+function drawLive(){const v=S().view,[w,h]=size(),dpr=devicePixelRatio||1;ictx.setTransform(1,0,0,1,0,0);ictx.clearRect(0,0,ink.width,ink.height);
+ if(!act||act.k!=='draw')return;ictx.setTransform(dpr*v.z,0,0,dpr*v.z,dpr*(w/2-v.x*v.z),dpr*(h/2-v.y*v.z));
+ const o=act.o;DARK=isDark(S());ictx.strokeStyle=col(o.color);ictx.lineWidth=o.width;ictx.globalAlpha=o.op;ictx.lineJoin='round';ictx.lineCap=o.pen==='marker'?'square':'round';ictx.setLineDash(o.dash==='dash'?[o.width*3+4,o.width*2+3]:o.dash==='dot'?[.1,o.width*2.2+3]:[]);ictx.stroke(new Path2D(inkPath(o.pts)))}
+function cursorRing(e){const c=$('#cursor');if(T.tool!=='eraser'){c.hidden=true;return}const r=board.getBoundingClientRect();c.hidden=false;c.style.cssText=`left:${e.clientX-r.left}px;top:${e.clientY-r.top}px;width:${T.eraseR*2}px;height:${T.eraseR*2}px`}
+function down(e){
+ if(e.button===2||e.target.closest?.('#suggest,#opts,#zoom,#presNav'))return;
+ if(e.pointerType==='pen')lastPen=Date.now();
+ e.preventDefault();hideSuggest();closePops();document.activeElement?.blur?.();
+ if(e.pointerType==='touch'){touches.set(e.pointerId,[e.clientX,e.clientY]);
+  if(T.tool==='pan'&&touches.size===2){const [a,b]=[...touches.values()];act={k:'pinch',d:dist(a,b),m:mid(a,b)};return}
+  if(act)return; /* extra fingers never disturb the current action */
+  if((T.tool==='pen'||T.tool==='eraser')&&(Date.now()-lastPen<1200||settings.penOnly))return;}
+ if(act)return;
+ try{board.setPointerCapture(e.pointerId)}catch(_){}
+ const w=toWorld(e),base={id:e.pointerId,start:w,sx:e.clientX,sy:e.clientY};
+ if(T.tool==='pan'||e.button===1||spaceDown){act={...base,k:'pan',v:{...S().view}};return}
+ if(T.tool==='pen'&&e.buttons!==32){act={...base,k:'draw',o:{type:'stroke',pen:T.pen,pts:[w],color:T.colors[T.pen],width:T.widths[T.pen],op:T.ops[T.pen],dash:T.dash}};drawLive();return}
+ if(T.tool==='eraser'||e.buttons===32){act={...base,k:'erase',last:w};eraseAt(w);cursorRing(e);return}
+ if(T.tool==='line'){const o={id:uid(),type:'line',kind:T.line,pts:[w,w.slice()],color:T.colors.pen,width:T.widths.pen,dash:T.dash};S().objects.push(o);render();act={...base,k:'line',o};return}
+ if(T.tool==='text'){act={...base,k:'texttap'};return}
+ if(T.tool==='point'){act={...base,k:'pointtap'};return}
+ /* selection */
+ const h=e.target.closest?.('[data-h]');const o=selObj();
+ if(h&&o){const k=h.dataset.h,b=bbox(o),c=o.type==='circle'||o.type==='ellipse'||o.type==='arc'?o.pts[0].slice():o.type==='solid'?[o.x,o.y]:[(b[0]+b[2])/2,(b[1]+b[3])/2];
+  if(k==='move')act={...base,k:'move',o,orig:clone(o)};
+  else if(k==='size')act={...base,k:'size',o,orig:clone(o),c:o.type==='circle'?c:[b[0],b[1]]};
+  else if(k==='rot')act={...base,k:'rot',o,orig:clone(o),c,a:Math.atan2(w[1]-c[1],w[0]-c[0])};
+  else act={...base,k:'vertex',o,h:handlesOf(o)[+h.dataset.i]};
+  return}
+ const g=e.target.closest?.('[data-id]');
+ if(!g){if(sel)select(null);act={...base,k:'none'};return}
+ const hit=S().objects.find(q=>q.id===g.dataset.id),was=sel===hit.id;if(!was)select(hit.id);
+ if(was&&hit.type==='solid'&&T.solidMode==='rotate'){act={...base,k:'spin',o:hit,yaw:hit.yaw,pitch:hit.pitch};return}
+ if(was&&hit.type==='plane'&&T.planeMode==='explore'){act={...base,k:'gpan',o:hit,orig:clone(hit)};return}
+ act={...base,k:'move',o:hit,orig:clone(hit),was};
+}
+function move(e){
+ cursorRing(e);
+ if(touches.has(e.pointerId))touches.set(e.pointerId,[e.clientX,e.clientY]);
+ if(!act)return;
+ if(act.k==='pinch'){if(touches.size<2)return;const [a,b]=[...touches.values()],d=dist(a,b),m=mid(a,b),r=board.getBoundingClientRect(),v=S().view;v.x-=(m[0]-act.m[0])/v.z;v.y-=(m[1]-act.m[1])/v.z;zoomAt(d/act.d,m[0]-r.left,m[1]-r.top);act.d=d;act.m=m;return}
+ if(e.pointerId!==act.id)return;
+ const w=toWorld(e),dx=w[0]-act.start[0],dy=w[1]-act.start[1],moved=Math.hypot(e.clientX-act.sx,e.clientY-act.sy)>5;if(moved)act.moved=true;
+ switch(act.k){
+ case 'draw':{const evs=e.getCoalescedEvents?.();for(const q of (evs&&evs.length?evs:[e])){const p=toWorld(q).map(v=>+v.toFixed(1));if(dist(p,act.o.pts[act.o.pts.length-1])>1.2/S().view.z)act.o.pts.push(p)}drawLive();break}
+ case 'erase':{const n=Math.ceil(dist(act.last,w)/(T.eraseR/S().view.z*.6))||1;for(let i=1;i<=n;i++)eraseAt([act.last[0]+(w[0]-act.last[0])*i/n,act.last[1]+(w[1]-act.last[1])*i/n]);act.last=w;break}
+ case 'pan':{const v=S().view;v.x=act.v.x-(e.clientX-act.sx)/v.z;v.y=act.v.y-(e.clientY-act.sy)/v.z;renderView();break}
+ case 'line':{let p=w;if(Math.abs(dy)<Math.abs(dx)*.06)p=[w[0],act.start[1]];else if(Math.abs(dx)<Math.abs(dy)*.06)p=[act.start[0],w[1]];act.o.pts[1]=p;redraw(act.o);break}
+ case 'move':if(!act.moved)break;Object.assign(act.o,clone(act.orig));translate(act.o,dx,dy);redraw(act.o);break;
+ case 'size':{Object.assign(act.o,clone(act.orig));const k=clamp(dist(w,act.c)/(dist(act.start,act.c)||1),.1,12);scaleObj(act.o,act.c,k);redraw(act.o);break}
+ case 'rot':{Object.assign(act.o,clone(act.orig));let a=Math.atan2(w[1]-act.c[1],w[0]-act.c[0])-act.a;const st=Math.PI/12;if(Math.abs(a-Math.round(a/st)*st)<.045)a=Math.round(a/st)*st;rotateObj(act.o,act.c,a);redraw(act.o);break}
+ case 'vertex':{const o=act.o,h=act.h;
+  if(h.k==='cir'){const C=o.pts[0];let d=Math.atan2(C[1]-w[1],w[0]-C[0])*180/Math.PI-h.base;d=((d%360)+360)%360;o.ang={...o.ang,[h.id]:Math.round(d)}}
+  else if(h.k==='ell'){const [c,a,b]=o.pts,oth=h.i===1?2:1,r=dist(c,o.pts[oth]),u=norm(sub(w,c)),s=h.i===1?1:-1;o.pts[h.i]=w;o.pts[oth]=add(c,mul([-u[1]*s,u[0]*s],r))}
+  else if(o.type==='circle'&&h.i===1)o.pts[1]=w;
+  else if(o.type==='arc'&&h.i>0){const r=h.i===1?dist(o.pts[0],w):dist(o.pts[0],o.pts[1]),u=norm(sub(w,o.pts[0]));o.pts[h.i]=add(o.pts[0],mul(u,r));if(h.i===1){const v=norm(sub(o.pts[2],o.pts[0]));o.pts[2]=add(o.pts[0],mul(v,r))}}
+  else if(o.type==='arc'||o.type==='circle'){const d=sub(w,o.pts[0]);translate(o,d[0],d[1])}
+  else if(o.rel){const i=h.i,j=i^1;o.pts[i]=w;const base=i<2?[2,3]:[0,1],u=norm(sub(o.pts[i<2?1:3],o.pts[i<2?0:2])),n=o.rel==='perp'?[-u[1],u[0]]:u,[p,q]=base,m=mid(o.pts[p],o.pts[q]),half=dist(o.pts[p],o.pts[q])/2,sg=Math.sign((o.pts[q][0]-o.pts[p][0])*n[0]+(o.pts[q][1]-o.pts[p][1])*n[1])||1;o.pts[p]=sub(m,mul(n,half*sg));o.pts[q]=add(m,mul(n,half*sg))}
+  else o.pts[h.i]=w;
+  redraw(o);break}
+ case 'spin':{act.o.yaw=act.yaw+(e.clientX-act.sx)*.01;act.o.pitch=clamp(act.pitch+(e.clientY-act.sy)*.01,-Math.PI/2,Math.PI/2);redraw(act.o);break}
+ case 'gpan':{const o=act.o,q=act.orig,ux=dx/q.w*(q.xmax-q.xmin),uy=dy/q.h*(q.ymax-q.ymin);o.xmin=q.xmin-ux;o.xmax=q.xmax-ux;o.ymin=q.ymin+uy;o.ymax=q.ymax+uy;redraw(o);break}
+ }
+}
+function up(e){
+ touches.delete(e.pointerId);
+ if(!act)return;if(act.k==='pinch'){if(touches.size<2)act=null;return}
+ if(e.pointerId!==act.id)return;const a=act;act=null;const cancelled=e.type==='pointercancel';
+ switch(a.k){
+ case 'draw':{drawLive();const o=a.o;o.id=uid();S().objects.push(o);gObj.insertAdjacentHTML('beforeend',`<g data-id="${o.id}">${objSVG(o)}</g>`);$('#empty').hidden=true;commit();if(settings.recognize&&o.pen!=='marker'&&!cancelled)suggest(o);break}
+ case 'line':if(dist(a.o.pts[0],a.o.pts[1])<8){S().objects=S().objects.filter(o=>o!==a.o);render()}else commit();break;
+ case 'texttap':if(!cancelled){const g=e.target;textDialog(null,a.start)}break;
+ case 'pointtap':{const o=S().objects.find(q=>q.id===T.pointPlane);if(o&&!a.moved){const x=a.start[0],y=a.start[1];if(x>=o.x&&x<=o.x+o.w&&y>=o.y&&y<=o.y+o.h){addPlanePoint(o,planeSnap(o,a.start));redraw(o);commit()}}break}
+ case 'erase':commit();break;
+ case 'pan':scheduleSave();break;
+ case 'move':case 'size':case 'rot':case 'vertex':case 'spin':case 'gpan':
+  if(!a.moved&&a.k==='move'&&a.was&&a.o.type==='plane'){const o=a.o,p=planeSnap(o,a.start);toast(`(${fmt(p.x,3)} , ${fmt(p.y,3)})`)}
+  commit();renderPanel();break;
+ }
+}
+function wheel(e){e.preventDefault();const r=board.getBoundingClientRect(),o=selObj();
+ if(o&&o.type==='plane'&&T.planeMode==='explore'&&T.tool==='select'){const w=toWorld(e);planeZoom(o,e.deltaY>0?1.12:1/1.12,WX(o,w[0]),WY(o,w[1]));redraw(o);commit();return}
+ if(e.ctrlKey||e.metaKey)zoomAt(Math.exp(-e.deltaY*.0025),e.clientX-r.left,e.clientY-r.top);else{const v=S().view;v.x+=e.deltaX/v.z;v.y+=e.deltaY/v.z;renderView();scheduleSave()}}
+function dbl(e){const g=e.target.closest?.('[data-id]');if(!g||T.tool!=='select')return;const o=S().objects.find(q=>q.id===g.dataset.id);if(o?.type==='text')textDialog(o);if(o?.type==='math')mathDialog(o)}
+function resize(){const dpr=devicePixelRatio||1,[w,h]=size();ink.width=w*dpr;ink.height=h*dpr;renderView()}
+function key(e){
+ if(e.target.closest('input,textarea,select')||!$('#modal').hidden){if(e.key==='Escape')closeModal();return}
+ const k=e.key.toLowerCase(),c=e.ctrlKey||e.metaKey,code=e.code;
+ if(c&&code==='KeyZ'){e.preventDefault();e.shiftKey?redo():undo()}else if(c&&code==='KeyY'){e.preventDefault();redo()}
+ else if(c&&code==='KeyC')copySel();else if(c&&code==='KeyV'){e.preventDefault();paste()}else if(c&&code==='KeyD'){e.preventDefault();duplicate()}
+ else if(c&&code==='KeyS'){e.preventDefault();saveNow(true)}
+ else if((k==='delete'||k==='backspace')&&sel){e.preventDefault();delObj()}
+ else if(k==='escape'){if(document.body.classList.contains('present'))present(false);else{setTool('select');select(null)}}
+ else if(e.code==='Space'){e.preventDefault();spaceDown=true}
+ else if(k==='pagedown'){e.preventDefault();goSlide(project.current+1)}else if(k==='pageup'){e.preventDefault();goSlide(project.current-1)}
+ else if(k==='arrowright'||k==='arrowleft'){const d=(k==='arrowright')!==(LANG==='ar')?1:-1;const o=selObj();if(o){translate(o,k==='arrowright'?5:-5,0);redraw(o);commit()}else goSlide(project.current+d)}
+ else if((k==='arrowup'||k==='arrowdown')&&sel){e.preventDefault();const o=selObj();translate(o,0,k==='arrowup'?-5:5);redraw(o);commit()}
+}
+
+/* ---------- catalogues & factories ---------- */
+const U=UNIT;
+const base=(type,extra)=>({type,color:'ink',width:3,fill:'none',fillOp:.3,...extra});
+const poly=(pts,extra)=>base('poly',{pts:pts.map(p=>[p[0]*U,p[1]*U]),...extra});
+const regular=(n,R=3)=>poly([...Array(n)].map((_,i)=>{const a=-Math.PI/2+i*2*Math.PI/n+(n%2?0:Math.PI/n);return [R*Math.cos(a),R*Math.sin(a)]}));
+const line=(kind,a=[-3,0],b=[3,0],extra)=>base('line',{kind,pts:[[a[0]*U,a[1]*U],[b[0]*U,b[1]*U]],verts:kind!=='arrow'&&kind!=='darrow'&&kind!=='plain',...extra});
+const circle=(parts={},extra)=>base('circle',{pts:[[0,0],[3*U,0]],parts:{center:true,...parts},...extra});
+const pair=(a,extra)=>base('pair',{pts:a.map(p=>[p[0]*U,p[1]*U]),...extra});
+const angle=(deg,extra)=>{const a=-deg*Math.PI/180;return base('angle',{pts:[[0,0],[4*U,0],[4*U*Math.cos(a),4*U*Math.sin(a)]],reflex:deg>180,meas:true,verts:true,...extra})};
+const arcShape=(mode,a0,a1,extra)=>base('arc',{mode,pts:[[0,0],polar([0,0],3*U,a0),a1-a0===180?polar([0,0],3*U,a1):polar([0,0],3*U,a1)],...extra});
+const tri=(extra)=>poly([[-.8,-2.4],[-3,2],[3.4,2]],{verts:true,...extra});
+const SHAPES=[
+ {c:'الأشكال ثنائية الأبعاد|2D shapes',id:'2d',items:[
+  ['دائرة|Circle',()=>circle({center:true})],['شكل بيضاوي|Ellipse',()=>base('ellipse',{pts:[[0,0],[4*U,0],[0,2.5*U]]})],
+  ['نصف دائرة|Semicircle',()=>arcShape('segment',0,180)],['مثلث|Triangle',()=>tri({verts:false})],
+  ['مثلث متساوي الأضلاع|Equilateral triangle',()=>regular(3,3.4)],['مثلث متساوي الساقين|Isosceles triangle',()=>poly([[0,-3.2],[-2.4,2],[2.4,2]])],
+  ['مثلث قائم الزاوية|Right triangle',()=>poly([[-2.5,-2],[-2.5,2],[3,2]],{verts:true,angles:false,right:true})],['مثلث مختلف الأضلاع|Scalene triangle',()=>poly([[-.5,-2],[-3.6,2],[3.2,1.4]])],
+  ['مربع|Square',()=>poly([[-2.5,-2.5],[2.5,-2.5],[2.5,2.5],[-2.5,2.5]])],['مستطيل|Rectangle',()=>poly([[-4,-2.2],[4,-2.2],[4,2.2],[-4,2.2]])],
+  ['معين|Rhombus',()=>poly([[0,-3],[4,0],[0,3],[-4,0]])],['متوازي أضلاع|Parallelogram',()=>poly([[-2,-2],[4,-2],[2,2],[-4,2]])],
+  ['شبه منحرف|Trapezium',()=>poly([[-2,-2],[2,-2],[4,2],[-4,2]])],['شكل الطائرة الورقية|Kite',()=>poly([[0,-2.5],[2.5,0],[0,4],[-2.5,0]])],
+  ['خماسي منتظم|Regular pentagon',()=>regular(5)],['سداسي منتظم|Regular hexagon',()=>regular(6)],['سباعي منتظم|Regular heptagon',()=>regular(7)],['ثماني منتظم|Regular octagon',()=>regular(8)],
+  ['مضلع منتظم (اختر عدد الأضلاع)|Regular polygon (choose sides)',null,'regular'],['مضلع غير منتظم|Irregular polygon',()=>poly([[-3,-1],[-.5,-3],[3,-1.5],[2,2],[-.5,.8],[-2.5,2.5]])]]},
+ {c:'الخطوط والهندسة|Lines & geometry',id:'geo',items:[
+  ['نقطة|Point',()=>base('point',{pts:[[0,0]]})],['خط مستقيم|Straight line',()=>line('line')],['قطعة مستقيمة|Line segment',()=>line('segment',undefined,undefined,{meas:true})],['شعاع|Ray',()=>line('ray')],
+  ['مستقيمان متوازيان|Parallel lines',()=>pair([[-4,-1.2],[4,-1.2],[-4,1.2],[4,1.2]],{rel:'par'})],['مستقيمان متعامدان|Perpendicular lines',()=>pair([[-4,0],[4,0],[0,-3],[0,3]],{rel:'perp'})],
+  ['مستقيمان متقاطعان|Intersecting lines',()=>pair([[-4,-2],[4,2],[-4,2],[4,-2]])],
+  ['زاوية حادة|Acute angle',()=>angle(50)],['زاوية قائمة|Right angle',()=>angle(90)],['زاوية منفرجة|Obtuse angle',()=>angle(130)],['زاوية مستقيمة|Straight angle',()=>angle(180)],['زاوية منعكسة|Reflex angle',()=>angle(250)],
+  ['قوس|Arc',()=>arcShape('open',20,140)],['وتر|Chord',()=>circle({chord:true})],['مماس|Tangent',()=>circle({tangent:true})],['قاطع|Secant',()=>circle({secant:true})],
+  ['منصف زاوية|Angle bisector',()=>angle(70,{bis:true})],['منصف عمودي|Perpendicular bisector',()=>base('pbis',{pts:[[-3.5*U,0],[3.5*U,0]]})],
+  ['متوسط المثلث|Triangle median',()=>tri({median:true})],['ارتفاع المثلث|Triangle altitude',()=>tri({altitude:true})]]},
+ {c:'مكونات الدائرة|Circle parts',id:'circ',items:[
+  ['المركز|Centre',()=>circle({center:true})],['نصف القطر|Radius',()=>circle({radius:true})],['القطر|Diameter',()=>circle({diameter:true})],['الوتر|Chord',()=>circle({chord:true})],['القوس|Arc',()=>circle({arc:true})],
+  ['القطاع الدائري|Sector',()=>circle({sector:true})],['القطعة الدائرية|Circular segment',()=>circle({segment:true})],['المماس|Tangent',()=>circle({tangent:true})],['القاطع|Secant',()=>circle({secant:true})],['دوائر متحدة المركز|Concentric circles',()=>circle({concentric:true})]]},
+ {c:'الهندسة الإحداثية|Coordinate geometry',id:'coord',items:[
+  ['المستوى الإحداثي|Coordinate plane',()=>plane()],
+  ['نقاط|Points',()=>plane({points:[{x:2,y:3,label:'A'},{x:-4,y:1,label:'B'}]})],
+  ['زوج مرتب|Ordered pair',null,'pair'],
+  ['مستقيم أفقي|Horizontal line',()=>plane({funcs:[mkF('y = 2')]})],['مستقيم رأسي|Vertical line',()=>plane({funcs:[mkF('x = 3')]})],
+  ['مستقيمان متوازيان|Parallel lines',()=>plane({funcs:[mkF('y = x + 2'),mkF('y = x - 3','#e03131')]})],['مستقيمان متعامدان|Perpendicular lines',()=>plane({funcs:[mkF('y = x'),mkF('y = -x + 2','#e03131')],showInter:true})],
+  ['نقطة تقاطع|Intersection',()=>plane({funcs:[mkF('y = 2x - 1'),mkF('y = -x + 5','#e03131')],showInter:true})],
+  ['متجه|Vector',()=>plane({vectors:[{x1:0,y1:0,x2:4,y2:3}]})]]}];
+const COLORS=['#1971c2','#e03131','#2f9e44','#9c36b5','#e8590c','#0c8599'];
+const mkF=(expr,color=COLORS[0])=>({id:uid(),expr,color,visible:true});
+function plane(extra){const [w,h]=board?size():[900,600],narrow=w<600,pw=narrow?360:640,ph=narrow?420:512,sx=narrow?7:10,sy=sx*ph/pw;
+ return {type:'plane',x:-pw/2,y:-ph/2,w:pw,h:ph,xmin:-sx,xmax:sx,ymin:-sy,ymax:sy,grid:true,axes:true,numbers:true,quad:false,pi:false,showRoots:false,showInter:false,connect:0,clear:false,funcs:[],points:[],vectors:[],...extra}}
+function solid(shape){return {type:'solid',shape,dim:clone(SOLIDS[shape].d),x:0,y:0,scale:42,yaw:.55,pitch:.42,color:'ink',width:2.5,fill:'#4c7dff',fillOp:.3,face:0,show:{hidden:true,height:false,radius:false,diameter:false,slant:false,apex:false,base:false,faces:false,edges:false,verts:false,laws:false,center:false}}}
+const FUNCTIONS=[
+ {g:'دوال أساسية|Basic functions',items:[
+  ['الدالة الثابتة|Constant','y = 3','قيمة ثابتة: خط أفقي|Same value: a flat line'],['الدالة الخطية|Linear','y = 2x + 1','خط مستقيم بميل ثابت|A line with constant slope'],['الدالة التربيعية|Quadratic','y = x^2 + 2','منحنى على شكل قطع مكافئ|A parabola'],
+  ['الدالة التكعيبية|Cubic','y = x^3 - 2x','منحنى من الدرجة الثالثة|Third-degree curve'],['دالة القيمة المطلقة|Absolute value','y = |x|','شكل حرف V|V shaped'],['دالة الجذر التربيعي|Square root','y = √x','معرفة عندما x ≥ 0|Defined for x ≥ 0']]},
+ {g:'دوال أخرى|Other functions',items:[
+  ['الدالة المقلوبة|Reciprocal','y = 1/x','فرعان وخطا تقارب|Two branches, asymptotes'],['كثيرة الحدود|Polynomial','y = x^4 - 5x^2 + 4','عدة قمم وقيعان|Several turning points'],['الدالة الكسرية|Rational','y = (x+1)/(x-2)','خارج قسمة كثيرتي حدود|A ratio of polynomials'],
+  ['الدالة الأسية|Exponential','y = 2^x','نمو سريع|Rapid growth'],['الدالة اللوغاريتمية|Logarithmic','y = log_2(x)','معكوس الدالة الأسية|Inverse of exponential'],
+  ['دالة الجيب (جا)|Sine','y = sin(x)','موجة دورية|Periodic wave'],['دالة جيب التمام (جتا)|Cosine','y = cos(x)','موجة تبدأ من 1|Wave starting at 1'],['دالة الظل (ظا)|Tangent','y = tan(x)','دورية بخطوط تقارب|Periodic with asymptotes'],
+  ['دالة معرفة على أجزاء|Piecewise',null,'قاعدة مختلفة لكل فترة|A rule for each interval']]},
+ {g:'معادلات خاصة|Special equations',items:[
+  ['x = 0','x = 0','محور الصادات|The y-axis'],['x = 1','x = 1','خط رأسي|Vertical line'],['x = a','x = 3','خط رأسي من اختيارك|Vertical line, your value'],['y = 0','y = 0','محور السينات|The x-axis'],['y = 2','y = 2','خط أفقي|Horizontal line'],['y = a','y = -2','خط أفقي من اختيارك|Horizontal line, your value']]}];
+const PIECES=()=>[{expr:'x + 2',from:'',to:'0',ia:false,ib:false},{expr:'x^2',from:'0',to:'',ia:true,ib:false}];
+
+/* ---------- icons ---------- */
+const ICON={move:'M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3',size:'M5 19L19 5M12 5h7v7M12 19H5v-7',rot:'M20 12a8 8 0 1 1-3-6.2M20 4v5h-5',
+ select:'M5 3l14 8-6 2-2 6z',pen:'M4 20l4-1 11-11-3-3L5 16zM14 7l3 3',eraser:'M8 20h12M5 15l8-8 6 6-5 5H8zM9 11l6 6',line:'M5 19L19 5M10 5h9v9',text:'M5 6V4h14v2M12 4v16M9 20h6',
+ shapes:'M3 20l5-9 5 9zM15 3h6v6h-6zM17 21a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',cube:'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5',
+ func:'M3 21V3M3 21h18M6 17c4-2 5-10 8-10s3 8 6 8',plane:'M12 3v18M3 12h18M7 11v2M17 11v2M11 7h2M11 17h2',math:'M18 4H6l6 8-6 8h12',pan:'M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10V4.5a1.5 1.5 0 0 1 3 0V11M14 10V6a1.5 1.5 0 0 1 3 0v8c0 4-2 7-6 7-3 0-4.5-1.5-6.500-4.500L3.500 14a1.500 1.500 0 0 1 2.500-1.500L8 15',
+ undo:'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-4',redo:'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h4',plus:'M12 5v14M5 12h14',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',copy:'M9 9h11v11H9zM5 15V4h11',
+ save:'M5 3h12l3 3v15H5zM8 3v6h8V3M8 21v-7h8v7',menu:'M4 6h16M4 12h16M4 18h16',present:'M3 4h18v12H3zM12 16v4M8 20h8M10 8l5 3-5 3z',globe:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
+ help:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.500 2.500 0 1 1 3.500 2.300c-.7.4-1 1-1 1.700M12 17v.1',slides:'M3 5h18v11H3zM8 20h8M12 16v4',bg:'M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.500-2s0-2 1.500-2h2a3 3 0 0 0 3-3 9 9 0 0 0-8-11zM7.500 11h.01M10 7h.01M15 7h.01',
+ close:'M6 6l12 12M18 6L6 18',check:'M5 12l5 5 9-10',front:'M8 8h12v12H8zM4 4h12v3M4 4v12h3',back:'M4 4h12v12H4zM8 20h12V8h-3',dup:'M8 8h12v12H8zM4 16V4h12',zoomin:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5M11 8v6M8 11h6',zoomout:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5M8 11h6',
+ sparkle:'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',arrowL:'M15 5l-7 7 7 7',arrowR:'M9 5l7 7-7 7',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',folder:'M3 6h6l2 2h10v11H3z',full:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'};
+const ic=(n,s=22)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[n]}"/></svg>`;
+const PAL=['ink','#1971c2','#e03131','#2f9e44','#e8590c','#9c36b5','#f08c00','#0c8599','#868e96'];
+const toast=(m,ms=2200)=>{const t=$('#toast');t.textContent=m;t.hidden=false;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>{t.classList.remove('on');setTimeout(()=>t.hidden=true,250)},ms)};
+
+/* ---------- popovers ---------- */
+function closePops(){const p=$('#pop');if(p){p.hidden=true;p.innerHTML=''}}
+function openPop(anchor,html,cls=''){const p=$('#pop');p.className='pop '+cls;p.innerHTML=html;p.hidden=false;const a=anchor.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;
+ let x=LANG==='ar'?a.right-w:a.left,y=a.bottom+8;if(y+h>innerHeight-8)y=Math.max(8,a.top-h-8);x=clamp(x,8,innerWidth-w-8);p.style.left=x+'px';p.style.top=y+'px'}
+
+/* ---------- top bar & toolbar ---------- */
+const TOOLS=[['select','تحديد|Select','select'],['pen','قلم|Pen','pen'],['eraser','ممحاة|Eraser','eraser'],['line','خطوط وأسهم|Lines','line'],['text','نص|Text','text'],['shapes','الأشكال|Shapes','shapes'],['solids','ثلاثية الأبعاد|3D','cube'],['funcs','الدوال|Functions','func'],['plane','محور إحداثي|Axes','plane'],['math','معادلة|Equation','math'],['pan','تحريك اللوحة|Move board','pan']];
+function buildUI(){
+ document.documentElement.lang=LANG;document.documentElement.dir=LANG==='ar'?'rtl':'ltr';document.title='MathBoard — '+L('السبورة التفاعلية','Interactive whiteboard');
+ $('#top').innerHTML=`<button class="ib" data-act="fileMenu" title="${L('ملف','File')}">${ic('menu')}</button>
+  <button class="logo" data-act="welcome" title="MathBoard">M<span>ath</span>Board</button>
+  <div class="sp"></div>
+  <button class="ib" id="undoB" data-act="undo" title="${L('تراجع','Undo')}">${ic('undo')}</button><button class="ib" id="redoB" data-act="redo" title="${L('إعادة','Redo')}">${ic('redo')}</button>
+  <button class="ib lbl" data-act="bgMenu" title="${L('خلفية السبورة','Board background')}">${ic('bg')}<span>${L('الخلفية','Background')}</span></button>
+  <button class="ib lbl" id="slidesB" data-act="toggleSlides">${ic('slides')}<span>${L('الشرائح','Slides')}</span></button>
+  <span id="saveState" class="save" data-act="save" role="button" title="${L('حفظ الآن','Save now')}"></span>
+  <button class="ib lbl" data-act="present">${ic('present')}<span>${L('وضع العرض','Present')}</span></button>
+  <button class="ib lbl lang" data-act="lang" title="Language">${ic('globe')}<span>${LANG==='ar'?'English':'العربية'}</span></button>
+  <button class="ib" data-act="tour" title="${L('تعرّف على الأدوات','Tour')}">${ic('help')}</button>`;
+ $('#tools').innerHTML=TOOLS.map(([id,n,i])=>`<button class="tool" id="t_${id}" data-act="tool" data-t="${id}" title="${P(n)}">${ic(i,26)}<span>${P(n)}</span></button>`).join('');
+ $('#zoom').innerHTML=`<button class="ib" data-act="zoomOut" title="${L('تصغير','Zoom out')}">${ic('zoomout',20)}</button><button class="zv" id="zoomVal" data-act="zoomReset" title="${L('إعادة الضبط','Reset')}">100%</button><button class="ib" data-act="zoomIn" title="${L('تكبير','Zoom in')}">${ic('zoomin',20)}</button>`;
+ $('#empty').innerHTML=`<b>${L('سبورتك جاهزة','Your board is ready')}</b><span>${L('ارسم بالقلم، أو اختر «الأشكال» أو «الدوال» من الشريط','Draw with the pen, or pick Shapes or Functions')}</span>`;
+ updateToolbar();updateTop();renderOptions();renderPanel();renderSlides();updateSaveState()}
+function updateToolbar(){$$('.tool').forEach(b=>b.classList.toggle('on',b.dataset.t===T.tool))}
+function updateTop(){const u=H();$('#undoB')?.toggleAttribute('disabled',!u.u.length);$('#redoB')?.toggleAttribute('disabled',!u.r.length)}
+
+/* ---------- context options bar ---------- */
+const swatches=(cur,attr)=>PAL.map(c=>`<button class="sw ${c===cur?'on':''}" ${attr} data-v="${c}" style="--c:${c==='ink'?'#172033':c}" title="${c}">${c==='ink'?'<i></i>':''}</button>`).join('')+`<label class="sw custom" title="${L('لون آخر','Other colour')}"><input type="color" ${attr.replace('data-act="','data-ci="').replace('"','"')} value="${/^#/.test(cur)?cur:'#172033'}"></label>`;
+const PENS=[['pen','قلم|Pen',4],['thin','قلم رفيع|Thin pen',2],['thick','قلم سميك|Thick pen',9],['marker','قلم تمييز|Highlighter',20],['pencil','قلم رصاص|Pencil',2.5]];
+const OPTC={};
+function renderOptions(){
+ const o=$('#opts'),t=T.tool,seg=(items,cur,act)=>`<div class="seg">${items.map(([v,n,x])=>`<button class="${v===cur?'on':''}" data-act="${act}" data-v="${v}">${x||''}${P(n)}</button>`).join('')}</div>`;
+ const dashes=`<div class="seg">${[['solid','متصل|Solid','━'],['dash','متقطع|Dashed','╍'],['dot','منقط|Dotted','┈']].map(([v,n,g])=>`<button class="${T.dash===v?'on':''}" data-act="dash" data-v="${v}" title="${P(n)}">${g}</button>`).join('')}</div>`;
+ let h='';
+ if(t==='pen')h=`<div class="grp">${seg(PENS.map(p=>[p[0],p[1],'']),T.pen,'pentype')}</div><div class="grp">${swatches(T.colors[T.pen],'data-act="color"')}</div>
+  <label class="rg">${L('السمك','Thickness')}<input type="range" min="1" max="40" step=".5" value="${T.widths[T.pen]}" data-r="width"></label>
+  <label class="rg">${L('الشفافية','Opacity')}<input type="range" min="10" max="100" value="${Math.round(T.ops[T.pen]*100)}" data-r="op"></label>
+  <div class="grp">${dashes}</div><label class="chk sm"><input type="checkbox" data-r="recog" ${settings.recognize?'checked':''}><span>${L('تحويل الرسم إلى شكل منتظم','Smart shapes')}</span></label>`;
+ else if(t==='eraser')h=`<div class="grp">${seg([['part','مسح جزء من الخط|Erase part'],['object','مسح عنصر كامل|Erase whole item']],T.erase,'erasemode')}</div><label class="rg">${L('حجم الممحاة','Eraser size')}<input type="range" min="6" max="60" value="${T.eraseR}" data-r="eraser"></label><button class="btn danger sm" data-act="clearSlide">${ic('trash',16)} ${L('مسح الشريحة','Clear slide')}</button>`;
+ else if(t==='line')h=`<div class="grp">${seg([['plain','خط مستقيم|Line'],['arrow','سهم|Arrow'],['darrow','سهم مزدوج|Double arrow']],T.line==='segment'?'plain':T.line,'linekind')}</div><div class="grp">${swatches(T.colors.pen,'data-act="color"')}</div><label class="rg">${L('السمك','Thickness')}<input type="range" min="1" max="20" value="${T.widths.pen}" data-r="lw"></label><div class="grp">${dashes}</div>`;
+ else if(t==='text')h=`<span class="hint">${L('اضغط على اللوحة في المكان الذي تريد الكتابة فيه','Tap the board where you want to write')}</span>`;
+ else if(t==='pan')h=`<span class="hint">${L('اسحب لتحريك اللوحة، وبإصبعين للتكبير والتصغير','Drag to move the board; two fingers to zoom')}</span><button class="btn sm" data-act="zoomReset">${L('العودة للمنتصف','Back to centre')}</button>`;
+ else if(t==='point')h=`<span class="hint">${L('اضغط داخل المحور لإضافة نقطة (تلتقط الجذور والتقاطعات تلقائيًا)','Tap inside the axes to add a point (snaps to roots and intersections)')}</span><button class="btn primary sm" data-act="pointDone">${L('تم','Done')}</button>`;
+ else if(t==='select')h=`<div class="grp acts">${[['copy','نسخ|Copy','copy'],['paste','لصق|Paste','dup'],['dupl','تكرار|Duplicate','dup'],['del','حذف|Delete','trash'],['front','للأمام|Front','front'],['back','للخلف|Back','back']].map(([a,n,i])=>`<button class="btn sm" data-act="${a}">${ic(i,16)} ${P(n)}</button>`).join('')}</div><button class="btn danger sm" data-act="clearSlide">${ic('trash',16)} ${L('مسح الشريحة','Clear slide')}</button>`;
+ const col=OPTC[t]??(t==='select');
+ if(h&&col)h=`<button class="btn sm pill" data-act="optsToggle" title="${L('إظهار الخيارات','Show options')}">${ic(t==='select'?'select':'sparkle',16)} ${t==='select'?L('أدوات التحرير','Edit tools'):L('خيارات الأداة','Tool options')}</button>`;
+ else if(h)h=`<button class="ib sm closeo" data-act="optsToggle" title="${L('إخفاء هذا الشريط','Hide this bar')}">${ic('close',18)}</button>`+h;
+ o.innerHTML=h;o.hidden=!h;o.classList.toggle('compact',col||t==='select');
+}
+
+/* ---------- object panel ---------- */
+const getP=(o,p)=>p.split('.').reduce((a,k)=>a?.[k],o);
+function setP(o,p,v){const k=p.split('.'),l=k.pop();let t=o;for(const q of k){if(t[q]===undefined)t[q]={};t=t[q]}t[l]=v}
+const chk=(o,l,p)=>`<label class="chk"><input type="checkbox" data-p="${p}" ${getP(o,p)?'checked':''}><span>${l}</span></label>`;
+const numf=(o,l,p,min,max,step=.5)=>`<label class="nf"><span>${l}</span><input type="number" dir="ltr" data-p="${p}" min="${min}" max="${max}" step="${step}" value="${+(+getP(o,p)).toFixed(4)}"></label>`;
+const rngf=(o,l,p,min,max,step=1)=>`<label class="rg">${l}<input type="range" data-p="${p}" min="${min}" max="${max}" step="${step}" value="${getP(o,p)}"></label>`;
+const colf=(o,l,p,none)=>{const cur=getP(o,p);return `<div class="cf"><b>${l}</b><div class="grp">${none?`<button class="sw none ${cur==='none'?'on':''}" data-act="pcolor" data-p="${p}" data-v="none" title="${L('بدون تعبئة','No fill')}"></button>`:''}${PAL.map(c=>`<button class="sw ${c===cur?'on':''}" data-act="pcolor" data-p="${p}" data-v="${c}" style="--c:${c==='ink'?'#172033':c}">${c==='ink'?'<i></i>':''}</button>`).join('')}<label class="sw custom"><input type="color" data-p="${p}" value="${/^#/.test(cur)?cur:'#4c7dff'}"></label></div></div>`};
+const TYPENAME={stroke:'رسم حر|Drawing',poly:'مضلع|Polygon',circle:'دائرة|Circle',ellipse:'شكل بيضاوي|Ellipse',arc:'قوس|Arc',line:'خط|Line',pair:'مستقيمان|Two lines',angle:'زاوية|Angle',pbis:'منصف عمودي|Perpendicular bisector',point:'نقطة|Point',text:'نص|Text',math:'معادلة|Equation',plane:'محور إحداثي|Coordinate plane',solid:'مجسم|Solid'};
+const CIRCLE_PARTS=[['center','المركز|Centre'],['radius','نصف القطر|Radius'],['diameter','القطر|Diameter'],['chord','وتر|Chord'],['arc','قوس|Arc'],['sector','قطاع دائري|Sector'],['segment','قطعة دائرية|Segment'],['tangent','مماس|Tangent'],['secant','قاطع|Secant'],['concentric','دوائر متحدة المركز|Concentric circles']];
+function solidToggles(o){const k=o.shape,S0=SOLIDS[k].k,A=(a,b)=>[a,b];
+ const hid=A('hidden','إظهار الأحرف المخفية|Hidden edges'),base=A('base','إظهار القاعدة|Show base'),h=A('height','إظهار الارتفاع|Show height'),r=A('radius','إظهار نصف القطر|Show radius'),d=A('diameter','إظهار القطر|Show diameter'),
+  ap=A('apex','إظهار الرأس|Show apex'),sl=A('slant','إظهار المولد|Show slant height'),fa=A('faces','تلوين الأوجه|Colour faces'),ed=A('edges','إبراز الأحرف|Highlight edges'),vt=A('verts','تسمية الرؤوس|Label vertices'),ce=A('center','إظهار المركز|Show centre');
+ if(k==='cone')return [ap,base,r,h,sl,d,hid];
+ if(k==='frustum'||k==='cylinder')return [base,r,h,d,hid];
+ if(k==='sphere'||k==='hemisphere')return [ce,r,d,k==='hemisphere'?base:null,hid].filter(Boolean);
+ if(S0==='pyr'||k==='tetra'||k==='octa')return [base,ap,h,['slant','إظهار الارتفاع الجانبي|Show slant height'],fa,ed,vt,hid];
+ return [base,h,fa,ed,vt,hid];
+}
+function renderPanel(){
+ const el=$('#panel'),o=selObj();
+ if(!o||T.tool!=='select'){el.hidden=true;document.body.classList.remove('hasPanel');setTimeout(resize,0);return}
+ let h=`<div class="ph"><b>${P(TYPENAME[o.type])}${o.type==='solid'?' — '+P(SOLIDS[o.shape].n):''}</b><button class="ib sm" data-act="deselect" title="${L('إغلاق','Close')}">${ic('close',18)}</button></div><div class="pb">`;
+ const fillable=['poly','circle','ellipse','arc'].includes(o.type);
+ const nav=`<div class="grp wrap"><button class="btn sm" data-act="scale" data-v=".9">${ic('zoomout',16)} ${L('تصغير','Smaller')}</button><button class="btn sm" data-act="scale" data-v="1.1">${ic('zoomin',16)} ${L('تكبير','Larger')}</button><button class="btn sm" data-act="rotate" data-v="-15">${ic('rot',16)} ${L('تدوير ↺','Rotate ↺')}</button><button class="btn sm" data-act="rotate" data-v="15">${ic('rot',16)} ${L('تدوير ↻','Rotate ↻')}</button></div>`;
+ const lab=(l,p)=>`<label class="tf"><span>${l}</span><input type="text" dir="auto" data-p="${p}" value="${esc(getP(o,p)||'')}" maxlength="40"></label>`;
+ switch(o.type){
+ case 'poly':{const t3=o.pts.length===3;
+  h+=colf(o,L('لون الخط','Outline'),'color')+colf(o,L('لون التعبئة','Fill'),'fill',true)+rngf(o,L('سمك الخط','Outline thickness'),'width',1,14,.5)+(o.fill!=='none'?rngf(o,L('شفافية التعبئة','Fill opacity'),'fillOp',.05,1,.05):'')+nav+
+  `<div class="sec">${L('إضافة بيانات','Labels & measures')}</div>`+chk(o,L('أسماء الرؤوس (A, B, C…)','Vertex labels (A, B, C…)'),'verts')+(o.verts?lab(L('الأسماء (مفصولة بفاصلة)','Names (comma separated)'),'labels'):'')+chk(o,L('أطوال الأضلاع','Side lengths'),'meas')+chk(o,L('قياس الزوايا','Angle measures'),'angles')+(o.pts.length>3?chk(o,L('الأقطار','Diagonals'),'diag'):'')+lab(L('عنوان داخل الشكل','Title inside'),'title');
+  if(t3)h+=`<div class="sec">${L('خطوط المثلث','Triangle lines')}</div>`+chk(o,L('المتوسط','Median'),'median')+chk(o,L('الارتفاع','Altitude'),'altitude')+chk(o,L('منصف الزاوية','Angle bisector'),'bisector')+chk(o,L('المنصف العمودي للضلع','Perpendicular bisector'),'perpb')+`<div class="grp wrap"><button class="btn sm" data-act="cevian">${L('تبديل الرأس المستخدم','Use another vertex')}</button></div>`;
+  h+=`<p class="note">${L('اسحب النقاط البرتقالية لتغيير شكل المضلع.','Drag the orange dots to reshape.')}</p>`;break}
+ case 'circle':{const r=dist(o.pts[0],o.pts[1])/U;
+  h+=colf(o,L('لون الخط','Outline'),'color')+colf(o,L('لون التعبئة','Fill'),'fill',true)+rngf(o,L('سمك الخط','Outline thickness'),'width',1,14,.5)+`<label class="nf"><span>${L('نصف القطر','Radius')}</span><input type="number" dir="ltr" data-s="cr" min=".2" max="50" step=".5" value="${+r.toFixed(3)}"></label>`+nav+
+  `<div class="sec">${L('مكونات الدائرة (اضغط لإظهارها)','Circle parts (tick to show)')}</div>`+CIRCLE_PARTS.map(([k,n])=>chk(o,P(n),'parts.'+k)).join('')+chk(o,L('عرض الأسماء','Show names'),'partNames')+chk(o,L('القياسات (نق، المحيط، المساحة)','Measures (r, C, A)'),'meas')+lab(L('اسم المركز','Centre name'),'centerName')+lab(L('عنوان','Title'),'title')+`<p class="note">${L('اسحب النقاط البرتقالية لتحريك الوتر والقطر والقوس… ، والنقطة الزرقاء لتغيير الحجم.','Drag orange dots to move the chord, diameter, arc… and the blue dot to resize.')}</p>`;break}
+ case 'ellipse':h+=colf(o,L('لون الخط','Outline'),'color')+colf(o,L('لون التعبئة','Fill'),'fill',true)+rngf(o,L('سمك الخط','Outline thickness'),'width',1,14,.5)+nav+chk(o,L('إظهار المحورين','Show axes'),'axes')+chk(o,L('القياسات','Measures'),'meas')+lab(L('عنوان','Title'),'title');break;
+ case 'arc':h+=colf(o,L('لون الخط','Outline'),'color')+(o.mode!=='open'?colf(o,L('لون التعبئة','Fill'),'fill',true):'')+rngf(o,L('سمك الخط','Outline thickness'),'width',1,14,.5)+nav+chk(o,L('إظهار المركز','Show centre'),'showC')+chk(o,L('نصف القطر','Radius'),'meas')+lab(L('عنوان','Title'),'title');break;
+ case 'line':h+=colf(o,L('اللون','Colour'),'color')+rngf(o,L('السمك','Thickness'),'width',1,16,.5)+nav+chk(o,L('أسماء النقاط','Point names'),'verts')+(o.verts?lab(L('الأسماء','Names'),'labels'):'')+chk(o,L('الطول','Length'),'meas')+lab(L('عنوان','Title'),'title');break;
+ case 'pair':h+=colf(o,L('اللون','Colour'),'color')+rngf(o,L('السمك','Thickness'),'width',1,10,.5)+nav+chk(o,L('أسماء النقاط','Point names'),'verts')+(o.verts?lab(L('الأسماء','Names'),'labels'):'')+chk(o,L('قياس الزوايا','Angle measures'),'angles')+`<p class="note">${o.rel==='par'?L('المستقيمان يبقيان متوازيين عند تحريك نقاطهما.','The lines stay parallel when you drag.'):o.rel==='perp'?L('المستقيمان يبقيان متعامدين عند تحريك نقاطهما.','The lines stay perpendicular when you drag.'):L('اسحب النقاط لتغيير الزاوية.','Drag the dots to change the angle.')}</p>`;break;
+ case 'angle':h+=colf(o,L('اللون','Colour'),'color')+rngf(o,L('السمك','Thickness'),'width',1,10,.5)+nav+chk(o,L('قياس الزاوية','Show measure'),'meas')+chk(o,L('منصف الزاوية','Bisector'),'bis')+chk(o,L('أسماء النقاط','Point names'),'verts')+(o.verts?lab(L('الأسماء (الرأس أولًا)','Names (vertex first)'),'labels'):'')+`<p class="note">${L('اسحب النقاط لتغيير الزاوية.','Drag the dots to change the angle.')}</p>`;break;
+ case 'pbis':h+=colf(o,L('اللون','Colour'),'color')+rngf(o,L('السمك','Thickness'),'width',1,10,.5)+nav;break;
+ case 'point':h+=colf(o,L('اللون','Colour'),'color')+lab(L('الاسم','Name'),'title')+chk(o,L('عرض الإحداثيات','Show coordinates'),'meas');break;
+ case 'stroke':h+=colf(o,L('اللون','Colour'),'color')+rngf(o,L('السمك','Thickness'),'width',1,40,.5)+rngf(o,L('الشفافية','Opacity'),'op',.1,1,.05)+nav;break;
+ case 'text':h+=colf(o,L('اللون','Colour'),'color')+rngf(o,L('حجم الخط','Font size'),'size',12,120)+`<div class="grp wrap"><button class="btn primary sm" data-act="editText">${L('تعديل النص','Edit text')}</button></div>`+nav;break;
+ case 'math':h+=colf(o,L('اللون','Colour'),'color')+rngf(o,L('الحجم','Size'),'size',16,120)+`<div class="grp wrap"><button class="btn primary sm" data-act="editMath">${L('تعديل المعادلة','Edit equation')}</button></div>`+nav;break;
+ case 'plane':{h+=`<div class="seg full"><button class="${T.planeMode==='move'?'on':''}" data-act="pmode" data-v="move">${L('تحريك الإطار','Move frame')}</button><button class="${T.planeMode==='explore'?'on':''}" data-act="pmode" data-v="explore">${L('تحريك المنحنى والتكبير','Pan & zoom graph')}</button></div>`+
+  `<div class="sec">${L('الدوال والمنحنيات','Graphs')}</div><div id="flist">`+o.funcs.map((f,i)=>`<div class="fr"><button class="sw ${f.visible===false?'off':''}" data-act="fvis" data-i="${i}" style="--c:${f.color}" title="${L('إظهار/إخفاء','Show/hide')}"></button>${f.pieces?`<span class="fx" dir="ltr">f(x) = ${f.pieces.map(q=>esc(q.expr)).join(' | ')}</span><button class="ib sm" data-act="fedit" data-i="${i}">${ic('pen',16)}</button>`:`<input class="fx" dir="ltr" data-p="funcs.${i}.expr" data-v="expr" value="${esc(f.expr)}" spellcheck="false">`}<input type="color" class="fc" data-p="funcs.${i}.color" value="${f.color}"><button class="ib sm" data-act="fdel" data-i="${i}" title="${L('حذف','Delete')}">${ic('trash',16)}</button></div>`).join('')+`</div><div class="grp wrap"><button class="btn primary sm" data-act="faddFn">${ic('plus',16)} ${L('إضافة دالة','Add function')}</button></div>`+
+  `<div class="sec">${L('النقاط','Points')}</div>`+o.points.map((p,i)=>`<div class="fr"><input class="pl" dir="auto" data-p="points.${i}.label" value="${esc(p.label||'')}" maxlength="4"><span class="pc" dir="ltr">(${fmt(p.x)}, ${fmt(p.y)})</span><button class="sw ${p.hl?'on':''}" data-act="phl" data-i="${i}" style="--c:#f08c00" title="${L('تمييز','Highlight')}"></button><button class="ib sm" data-act="pdel" data-i="${i}">${ic('trash',16)}</button></div>`).join('')+
+  `<div class="grp wrap"><button class="btn sm" data-act="padd">${L('إضافة نقطة بالنقر','Add by tapping')}</button><span class="xy" dir="ltr"><input type="number" id="nx" placeholder="x" step="any"><input type="number" id="ny" placeholder="y" step="any"><button class="btn sm" data-act="paddxy">+</button></span></div>`+
+  (o.points.length>1?chk(o,L('توصيل النقاط بخط','Connect points'),'connect'):'')+
+  `<div class="sec">${L('ما يظهر على المحور','Display')}</div>`+chk(o,L('الشبكة','Grid'),'grid')+chk(o,L('المحوران','Axes'),'axes')+chk(o,L('الأرقام','Numbers'),'numbers')+chk(o,L('الأرباع','Quadrants'),'quad')+chk(o,L('أرقام بدلالة π','π labels'),'pi')+chk(o,L('الجذور والتقاطع مع المحاور','Roots & intercepts'),'showRoots')+chk(o,L('نقاط تقاطع المنحنيات','Intersections'),'showInter')+chk(o,L('خلفية شفافة','Transparent background'),'clear')+
+  `<div class="sec">${L('المدى','Range')}</div><div class="rngs" dir="ltr">${[['xmin',L('س من','x min')],['xmax',L('س إلى','x max')],['ymin',L('ص من','y min')],['ymax',L('ص إلى','y max')]].map(([k,n])=>`<label class="nf"><span>${n}</span><input type="number" step="any" data-p="${k}" data-v="range" value="${+o[k].toFixed(4)}"></label>`).join('')}</div><div class="grp wrap"><button class="btn sm" data-act="pzoom" data-v="0.8">${ic('zoomin',16)} ${L('تقريب','Zoom in')}</button><button class="btn sm" data-act="pzoom" data-v="1.25">${ic('zoomout',16)} ${L('تبعيد','Zoom out')}</button><button class="btn sm" data-act="pzoom" data-v="0">${L('الوضع الأصلي','Reset')}</button><button class="btn sm" data-act="psq">${L('وحدتان متساويتان','Equal scale')}</button></div>`+nav.replace(/<button class="btn sm" data-act="rotate"[^>]*>.*?<\/button>/g,'');break}
+ case 'solid':{const S0=SOLIDS[o.shape];
+  h+=`<div class="seg full"><button class="${T.solidMode==='rotate'?'on':''}" data-act="smode" data-v="rotate">${L('السحب = تدوير','Drag = rotate')}</button><button class="${T.solidMode==='move'?'on':''}" data-act="smode" data-v="move">${L('السحب = تحريك','Drag = move')}</button></div><div class="grp wrap"><button class="btn sm" data-act="sview" data-v="reset">${L('إعادة التدوير','Reset rotation')}</button><button class="btn sm" data-act="sview" data-v="front">${L('منظر أمامي','Front')}</button><button class="btn sm" data-act="sview" data-v="top">${L('منظر علوي','Top')}</button><button class="btn sm" data-act="sview" data-v="side">${L('منظر جانبي','Side')}</button></div>`+
+  `<div class="sec">${L('الأبعاد','Dimensions')}</div><div class="dims">${Object.keys(o.dim).map(k=>numf(o,P(DIMN[k]),'dim.'+k,.5,30,.5)).join('')}</div>`+
+  `<div class="sec">${L('ما تريد إظهاره','What to show')}</div>`+solidToggles(o).map(([k,n])=>chk(o,P(n),'show.'+k)).join('')+chk(o,L('القوانين (الحجم والمساحة)','Formulas (volume & area)'),'show.laws')+
+  `<div class="grp wrap"><button class="btn sm" data-act="sface">${ic('sparkle',16)} ${L('تمييز وجه (اضغط للتنقل)','Highlight a face (tap to cycle)')}</button></div>`+lab(L('تسمية','Label'),'title')+colf(o,L('لون الأحرف','Edges'),'color')+colf(o,L('لون المجسم','Body colour'),'fill',false)+rngf(o,L('شفافية اللون','Colour strength'),'fillOp',.05,.9,.05)+`<div class="grp wrap"><button class="btn sm" data-act="scale" data-v=".9">${ic('zoomout',16)} ${L('تصغير','Smaller')}</button><button class="btn sm" data-act="scale" data-v="1.1">${ic('zoomin',16)} ${L('تكبير','Larger')}</button></div>`;break}
+ }
+ h+=`</div><div class="pf"><button class="btn sm" data-act="copy">${ic('copy',16)} ${L('نسخ','Copy')}</button><button class="btn sm" data-act="dupl">${ic('dup',16)} ${L('تكرار','Duplicate')}</button><button class="btn danger sm" data-act="del">${ic('trash',16)} ${L('حذف','Delete')}</button></div>`;
+ el.innerHTML=h;el.hidden=false;document.body.classList.add('hasPanel');setTimeout(resize,0);
+}
+function panelInput(e){
+ const el=e.target,o=selObj();if(!o||!el.closest('#panel'))return;
+ if(el.dataset.s==='cr'){const v=parseFloat(el.value);if(!(v>0))return;const C=o.pts[0],u=norm(sub(o.pts[1],C));o.pts[1]=add(C,mul(u,v*U));redraw(o);if(e.type==='change')commit();return}
+ const p=el.dataset.p;if(!p)return;
+ let v=el.type==='checkbox'?el.checked:(el.type==='number'||el.type==='range')?parseFloat(el.value):el.value;
+ if(typeof v==='number'&&isNaN(v))return;
+ if(el.dataset.v==='expr'){try{parseEquation(el.value);el.classList.remove('bad')}catch(_){el.classList.add('bad');return}}
+ if(el.dataset.v==='range'){const t={...o,[p]:v};if(!(t.xmax>t.xmin&&t.ymax>t.ymin))return}
+ if(p==='connect')v=v?1:0;
+ setP(o,p,v);redraw(o);if(e.type==='change'){commit();if(el.type==='checkbox'&&(p.startsWith('parts.')||p==='partNames'))renderPanel()}
+}
+
+/* ---------- modal ---------- */
+function openModal(html,cls=''){const m=$('#modal');m.className='modal '+cls;$('#modalBox').innerHTML=html;m.hidden=false;document.body.classList.add('modalOpen');setTimeout(()=>$('#modalBox').querySelector('[autofocus]')?.focus(),50)}
+function closeModal(){$('#modal').hidden=true;$('#modalBox').innerHTML='';document.body.classList.remove('modalOpen')}
+const mhead=(t,sub='')=>`<div class="mh"><div><h2>${t}</h2>${sub?`<p>${sub}</p>`:''}</div><button class="ib" data-act="closeModal" title="${L('إغلاق','Close')}">${ic('close')}</button></div>`;
+function confirmDlg(msg,okLabel,cb,danger=true){openModal(`<div class="mh"><h2>${msg}</h2></div><div class="mf"><button class="btn" data-act="closeModal">${L('إلغاء','Cancel')}</button><button class="btn ${danger?'danger':'primary'}" id="cfOk" autofocus>${okLabel}</button></div>`,'small');$('#cfOk').onclick=()=>{closeModal();cb()}}
+function promptDlg(title,val,cb){openModal(`<div class="mh"><h2>${title}</h2></div><input class="bigin" id="pIn" value="${esc(val)}" maxlength="60" autofocus><div class="mf"><button class="btn" data-act="closeModal">${L('إلغاء','Cancel')}</button><button class="btn primary" id="pOk">${L('حسنًا','OK')}</button></div>`,'small');const go=()=>{const v=$('#pIn').value.trim();closeModal();cb(v)};$('#pOk').onclick=go;$('#pIn').onkeydown=e=>{if(e.key==='Enter')go()};$('#pIn').select()}
+
+/* ---------- galleries ---------- */
+let pvN=0;
+function previewSVG(o,w=120,h=84){
+ const t='p'+(++pvN);o.id=t;o._thumb=t;DARK=false;
+ if(['poly','circle','ellipse','arc'].includes(o.type)&&o.fill==='none'&&!o.keepNone){o.fill='#4c7dff';o.fillOp=.18}
+ if(o.width<4)o.width=o.type==='solid'?3.5:o.type==='plane'?3:5;
+ if(o.type==='point')o.title=' ';
+ if(o.type==='solid'){o.show.hidden=true}
+ if(o.type==='plane'){Object.assign(o,{x:0,y:0,w:240,h:170,numbers:false,grid:true})}
+ let b=bbox(o),pad=Math.max(26,Math.max(b[2]-b[0],b[3]-b[1])*.08);b=[b[0]-pad,b[1]-pad,b[2]+pad,b[3]+pad];
+ let bw=b[2]-b[0],bh=b[3]-b[1];const r=w/h;if(bw/bh<r){const n=bh*r;b[0]-=(n-bw)/2;bw=n}else{const n=bw/r;b[1]-=(n-bh)/2;bh=n}
+ return `<svg viewBox="${b[0]} ${b[1]} ${bw} ${bh}" direction="ltr">${objSVG(o)}</svg>`;
+}
+function funcPreview(expr){const o=plane({funcs:[mkF(expr,'#e03131')],numbers:false});Object.assign(o,{x:0,y:0,w:260,h:180,xmin:-6,xmax:6,ymin:-4.15,ymax:4.15,quad:false});
+ try{const g=funcEval(o.funcs[0]);if(g.kind==='f'){const ys=[];for(let x=-6;x<=6;x+=.05){const y=g.f(x);if(isFinite(y)&&Math.abs(y)<60)ys.push(y)}if(ys.length){ys.sort((a,b)=>a-b);const lo=ys[Math.floor(ys.length*.04)],hi=ys[Math.floor(ys.length*.96)];if(hi>4||lo<-4){const m=Math.max(Math.abs(lo),Math.abs(hi),4)*1.1;o.ymin=-m;o.ymax=m}}}}catch(e){}
+ return previewSVG(o,130,90)}
+let galTab=0;
+function openGallery(kind,tab){
+ if(kind==='shapes'){galTab=tab??galTab;const cat=SHAPES[galTab];
+  openModal(mhead(L('الأشكال','Shapes'),L('اضغط على الشكل الذي تريده ليظهر على السبورة','Tap a shape to put it on the board'))+`<div class="tabs">${SHAPES.map((c,i)=>`<button class="${i===galTab?'on':''}" data-act="galtab" data-i="${i}">${P(c.c)}</button>`).join('')}</div><div class="gal">${cat.items.map((it,i)=>{let pv='';try{pv=it[1]?previewSVG(it[1]()):it[2]==='regular'?previewSVG(regular(7)):previewSVG(plane({points:[{x:2,y:3,label:'A'}]}))}catch(e){console.error(e)}return `<button class="card" data-act="ins" data-cat="${galTab}" data-i="${i}">${pv}<span>${P(it[0])}</span></button>`}).join('')}</div>`,'wide')}
+ else if(kind==='solids'){const grp=[['المجسمات الأساسية|Basic solids',['cube','cuboid']],['الأجسام المستديرة|Round solids',['sphere','hemisphere','cylinder','cone','frustum']],['المنشورات|Prisms',['prism3','prism4','prism5','prism6']],['الأهرامات|Pyramids',['pyr3','pyr4','pyr5','pyr6','pyr8']],['أشكال أخرى شائعة|Other common solids',['tetra','octa']]];
+  openModal(mhead(L('الأشكال ثلاثية الأبعاد','3D shapes'),L('اختر مجسمًا، ثم دوّره بالسحب وأظهر ارتفاعه أو نصف قطره من اللوحة الجانبية','Pick a solid, drag to rotate it, and use the side panel to show height, radius…'))+grp.map(([n,ks])=>`<h3>${P(n)}</h3><div class="gal">${ks.map(k=>`<button class="card" data-act="insSolid" data-k="${k}">${previewSVG(solid(k),130,100)}<span>${P(SOLIDS[k].n)}</span></button>`).join('')}</div>`).join(''),'wide')}
+ else if(kind==='funcs'){
+  openModal(mhead(L('الدوال','Functions'),L('اختر نوع الدالة التي تريد رسمها','Choose the kind of function to draw'))+`<h3>${L('اكتب معادلتك بنفسك','Type your own equation')}</h3><div class="gal"><button class="card custom" data-act="funcCustom"><div class="pvc"><b dir="ltr">y = x² + 2</b></div><span>${L('معادلة من اختيارك','Any equation you like')}</span></button></div>`+FUNCTIONS.map((g,gi)=>`<h3>${P(g.g)}</h3><div class="gal">${g.items.map((it,i)=>`<button class="card" data-act="funcPick" data-g="${gi}" data-i="${i}">${it[1]?funcPreview(it[1]):funcPreview('y = x')}<span>${/^[xy] =/.test(it[0])?`<b dir="ltr">${it[0]}</b>`:P(it[0])}</span><small>${P(it[2])}</small></button>`).join('')}</div>`).join(''),'wide')}
+}
+function insertFromGallery(ci,i){
+ const cat=SHAPES[ci],it=cat.items[i];
+ if(it[2]==='regular'){openModal(mhead(L('مضلع منتظم','Regular polygon'))+`<label class="bigl">${L('عدد الأضلاع','Number of sides')}<input class="bigin" type="number" id="nSides" min="3" max="20" value="9" dir="ltr" autofocus></label><div class="mf"><button class="btn" data-act="closeModal">${L('إلغاء','Cancel')}</button><button class="btn primary" id="okN">${L('إدراج','Insert')}</button></div>`,'small');
+  $('#okN').onclick=()=>{const n=clamp(parseInt($('#nSides').value)||5,3,20);closeModal();const o=regular(n);o.fill='#4c7dff';o.fillOp=.15;place(o)};return}
+ if(it[2]==='pair'){openModal(mhead(L('زوج مرتب','Ordered pair'),L('اكتب الإحداثيات لتظهر النقطة على المحور','Type the coordinates to plot the point'))+`<div class="xyb" dir="ltr">( <input class="bigin" type="number" id="ox" value="3" step="any" autofocus> , <input class="bigin" type="number" id="oy" value="2" step="any"> )</div><div class="mf"><button class="btn" data-act="closeModal">${L('إلغاء','Cancel')}</button><button class="btn primary" id="okP">${L('إدراج','Insert')}</button></div>`,'small');
+  $('#okP').onclick=()=>{const x=parseFloat($('#ox').value),y=parseFloat($('#oy').value);if(isNaN(x)||isNaN(y))return;closeModal();const pl=selObj()?.type==='plane'?selObj():null,pt={x,y,label:'A'};
+   if(pl){pt.label=String.fromCharCode(65+pl.points.length%26);pl.points.push(pt);if(x<pl.xmin||x>pl.xmax||y<pl.ymin||y>pl.ymax){const m=Math.max(Math.abs(x),Math.abs(y))*1.4+1;Object.assign(pl,{xmin:-m,xmax:m,ymin:-m*pl.h/pl.w,ymax:m*pl.h/pl.w})}redraw(pl);commit();renderPanel()}
+   else{const m=Math.max(Math.abs(x),Math.abs(y),5)*1.4,p=plane({points:[pt]});Object.assign(p,{xmin:-m,xmax:m,ymin:-m*p.h/p.w,ymax:m*p.h/p.w});place(p)}};return}
+ closeModal();const o=it[1]();if(cat.id==='2d'&&['poly','circle','ellipse','arc'].includes(o.type)&&o.fill==='none'){o.fill='#4c7dff';o.fillOp=.15}
+ if(cat.id==='coord'&&o.type==='plane'&&selObj()?.type==='plane'&&it[0].startsWith('م')){}
+ place(o);
+}
+/* ---------- function dialog ---------- */
+let FD=null;
+function openFuncDialog(spec){
+ FD={...spec,color:spec.color||COLORS[0],rows:spec.rows?clone(spec.rows):null};
+ const pl=selObj()?.type==='plane'?selObj():null;
+ const sw=COLORS.map(c=>`<button class="sw ${c===FD.color?'on':''}" data-act="fcol" data-v="${c}" style="--c:${c}"></button>`).join('');
+ const eq=FD.rows?`<div id="prows"></div><button class="btn sm" data-act="rowAdd">${ic('plus',16)} ${L('إضافة جزء','Add piece')}</button>`:
+  `<div class="eqrow" dir="ltr">${FD.prefix==='full'?'':`<b class="pre">${FD.prefix} =</b>`}<input id="eqIn" class="bigin" dir="ltr" spellcheck="false" value="${esc(FD.rhs)}" placeholder="${FD.prefix==='full'?'y = x² + 2':''}" autofocus></div><div class="symrow" dir="ltr">${['x','x²','x³','^','√','|x|','π','(',')','+','−','×','/','sin(x)','cos(x)','tan(x)','ln(x)'].map(s=>`<button class="btn sm" data-act="fsym" data-v="${s}">${s}</button>`).join('')}</div><div class="eqprev" id="eqPrev"></div><div class="err" id="eqErr" hidden></div>`;
+ openModal(mhead(P(FD.name),FD.desc?P(FD.desc):'')+`<div class="fdlg"><div class="line"><b>${L('اسم الدالة:','Function:')}</b> ${P(FD.name)}</div><div class="line"><b>${L('المعادلة:','Equation:')}</b></div>${eq}<div class="line colr"><b>${L('اللون:','Colour:')}</b><div class="grp">${sw}</div></div>${pl?`<div class="line"><label class="chk"><input type="radio" name="tgt" value="old" checked><span>${L('أضفها إلى المحور المحدد','Add to the selected axes')}</span></label><label class="chk"><input type="radio" name="tgt" value="new"><span>${L('محور جديد','New axes')}</span></label></div>`:''}</div><div class="mf"><button class="btn" data-act="closeModal">${L('إلغاء','Cancel')}</button><button class="btn primary big" data-act="fdraw">${ic('func',18)} ${L('ارسم الدالة','Draw the function')}</button></div>`,'fd');
+ if(FD.rows)drawRows();else{$('#eqIn').oninput=eqPreview;eqPreview();$('#eqIn').onkeydown=e=>{if(e.key==='Enter')fdraw()}}
+}
+function eqPreview(){const v=$('#eqIn').value,box=$('#eqPrev'),er=$('#eqErr'),full=FD.prefix==='full'?v:FD.prefix+' = '+v;
+ try{const g=parseEquation(full);if(FD.prefix==='x'&&g.kind!=='v')throw 0;if(FD.prefix==='y'&&g.kind!=='f')throw 0;er.hidden=true;const b=layoutSeq(exprToSeq(full.replace(/\s+/g,' ')),26,'#172033');box.innerHTML=`<svg width="${b.w+16}" height="${b.asc+b.desc+16}" viewBox="-8 ${-b.asc-8} ${b.w+16} ${b.asc+b.desc+16}">${b.svg}</svg>`}
+ catch(_){box.innerHTML='';er.hidden=!v.trim();er.textContent=L('تعذّر فهم المعادلة. مثال صحيح: x^2 + 2 أو sin(x) أو 1/x','Could not read the equation. Example: x^2 + 2, sin(x), 1/x')}}
+function drawRows(){$('#prows').innerHTML=FD.rows.map((r,i)=>`<div class="prow" dir="ltr"><b>f(x) =</b><input data-pr="expr" data-i="${i}" value="${esc(r.expr)}" spellcheck="false"><span class="pcond">${L('عندما','when')}</span><input data-pr="from" data-i="${i}" class="sm" value="${esc(r.from)}" placeholder="−∞"><label title="${L('يشمل','include')}"><input type="checkbox" data-pr="ia" data-i="${i}" ${r.ia?'checked':''}>≤</label><b>x</b><label title="${L('يشمل','include')}"><input type="checkbox" data-pr="ib" data-i="${i}" ${r.ib?'checked':''}>≤</label><input data-pr="to" data-i="${i}" class="sm" value="${esc(r.to)}" placeholder="+∞">${FD.rows.length>1?`<button class="ib sm" data-act="rowDel" data-i="${i}">${ic('trash',16)}</button>`:''}</div>`).join('')+`<p class="note">${L('اترك الحد فارغًا ليكون بلا نهاية. وضع علامة ≤ يعني أن الطرف مشمول (دائرة ممتلئة).','Leave a limit empty for no limit. A ticked ≤ means the end is included (filled dot).')}</p>`}
+function fdraw(){
+ let f;const err=m=>{toast(m,3200)};
+ if(FD.rows){try{FD.rows.forEach(r=>{compileExpr(r.expr);if(r.from!=='')compileExpr(String(r.from))(0);if(r.to!=='')compileExpr(String(r.to))(0)})}catch(_){return err(L('تحقق من عبارات الأجزاء','Check the piece expressions'))}f={id:uid(),pieces:clone(FD.rows),color:FD.color,visible:true}}
+ else{const v=$('#eqIn').value.trim(),full=FD.prefix==='full'?v:FD.prefix+' = '+v;try{const g=parseEquation(full);if(FD.prefix==='x'&&g.kind!=='v'||FD.prefix==='y'&&g.kind!=='f')throw 0}catch(_){return err(L('تعذّر فهم المعادلة','Could not read the equation'))}f=mkF(full,FD.color)}
+ const tgt=document.querySelector('input[name=tgt]:checked')?.value,pl=selObj()?.type==='plane'?selObj():null;closeModal();
+ if(FD.editIdx!==undefined&&pl){f.id=pl.funcs[FD.editIdx].id;pl.funcs[FD.editIdx]=f;redraw(pl);commit();renderPanel()}else if(pl&&tgt!=='new'){pl.funcs.push(f);redraw(pl);commit();renderPanel()}else place(plane({funcs:[f]}));
+}
+/* ---------- text dialog ---------- */
+function textDialog(o,pos){
+ const cur={text:o?.text||'',size:o?.size||34,color:o?.color||T.colors.pen||'ink'};
+ openModal(mhead(o?L('تعديل النص','Edit text'):L('إضافة نص','Add text'))+`<textarea id="txIn" class="bigta" dir="auto" rows="4" placeholder="${L('اكتب هنا…','Type here…')}" autofocus>${esc(cur.text)}</textarea><label class="rg">${L('حجم الخط','Font size')}<input type="range" id="txSz" min="14" max="100" value="${cur.size}"></label><div class="cf"><div class="grp" id="txCol">${PAL.map(c=>`<button class="sw ${c===cur.color?'on':''}" data-v="${c}" style="--c:${c==='ink'?'#172033':c}">${c==='ink'?'<i></i>':''}</button>`).join('')}</div></div><div class="mf"><button class="btn" data-act="closeModal">${L('إلغاء','Cancel')}</button><button class="btn primary" id="txOk">${L('حسنًا','OK')}</button></div>`,'small');
+ $('#txCol').onclick=e=>{const b=e.target.closest('.sw');if(!b)return;cur.color=b.dataset.v;$$('#txCol .sw').forEach(x=>x.classList.toggle('on',x===b))};
+ $('#txOk').onclick=()=>{const t=$('#txIn').value.replace(/\s+$/,''),size=+$('#txSz').value;closeModal();if(!t.trim()){if(o)delObj(o.id);return}
+  if(o){Object.assign(o,{text:t,size,color:cur.color});redraw(o);commit();renderPanel()}else addObj({type:'text',x:pos[0],y:pos[1]-size*.6,text:t,size,color:cur.color,w:0,h:0})}}
+/* ---------- equation editor ---------- */
+let ME=null;
+const miniSVG=(seq,s=18)=>{const b=layoutSeq(seq,s,'currentColor');return `<svg width="${b.w+6}" height="${b.asc+b.desc+6}" viewBox="-3 ${-b.asc-3} ${b.w+6} ${b.asc+b.desc+6}">${b.svg}</svg>`};
+const N_=(t,...a)=>({t,a});
+const ME_STRUCT=[['frac','كسر|Fraction',[N_('frac',['a'],['b'])]],['sup','أس|Power',['x',N_('sup',['2'])]],['sub','رمز سفلي|Subscript',['x',N_('sub',['1'])]],['sqrt','جذر تربيعي|Square root',[N_('sqrt',['x'])]],['nroot','جذر نوني|nth root',[N_('nroot',['3'],['x'])]],['abs','قيمة مطلقة|Absolute value',[N_('abs',['x'])]],['paren','أقواس|Brackets',[N_('paren',['x'])]],['vec','متجه|Vector',[N_('vec',['v'])]],['sum','مجموع|Summation',[N_('sum',['i','=','1'],['n'],['a'])]],['int','تكامل|Integral',[N_('int',['0'],['1'],['x'])]],['lim','نهاية|Limit',[N_('lim',['x','→','0'],['f'])]],['matrix2','مصفوفة 2×2|2×2 matrix',[{t:'matrix',rows:2,cols:2,a:[['a'],['b'],['c'],['d']]}]],['matrix3','مصفوفة 3×3|3×3 matrix',[{t:'matrix',rows:3,cols:3,a:[['a'],['b'],['c'],['d'],['e'],['f'],['g'],['h'],['i']]}]]];
+const ME_SETS={num:[...'789÷456×123−0.,+=()'.split('').map(c=>c),'x','y','z','n','a','b','c','<','>','≤','≥','≠','!'],sym:['±','∞','°','≈','∈','∉','∪','∩','⊂','⊆','→','⇒','⇔','∠','⊥','∥','△','∴','∵','∂','∑','∫','′','∅','ℝ','ℕ','ℤ','ℚ','|','%','√','∀','∃','∧','∨'],greek:[...'αβγδεζηθικλμνξπρστυφχψωΔΘΛΞΠΣΦΨΩ'],fn:['sin','cos','tan','sec','csc','cot','log','ln','lim','exp','max','min']};
+const ME_EX=[['صيغة الحل التربيعي|Quadratic formula',['x','=',N_('frac',['−','b','±',N_('sqrt',['b',N_('sup',['2']),'−','4','a','c'])],['2','a'])]],['نظرية فيثاغورس|Pythagoras',['a',N_('sup',['2']),'+','b',N_('sup',['2']),'=','c',N_('sup',['2'])]],['مساحة الدائرة|Circle area',['A','=','π','r',N_('sup',['2'])]],['ميل المستقيم|Slope',['m','=',N_('frac',['y',N_('sub',['2']),'−','y',N_('sub',['1'])],['x',N_('sub',['2']),'−','x',N_('sub',['1'])])]],['المشتقة|Derivative',['f','′','(','x',')','=',N_('lim',['h','→','0'],[N_('frac',['f','(','x','+','h',')','−','f','(','x',')'],['h'])])]]];
+function mathDialog(o){
+ ME={obj:o||null,root:o?clone(o.seq):[],tab:'struct',size:o?.size||38};ME.cur={seq:ME.root,pos:ME.root.length};
+ openModal(mhead(L('محرر المعادلات','Equation editor'),L('اضغط على الأزرار لبناء المعادلة — لا حاجة لحفظ أي رموز','Build your equation with the buttons — no codes to remember'))+`<div id="meView" tabindex="0" dir="ltr"></div><div class="tabs sm" id="meTabs">${[['struct','هياكل|Structures'],['num','أرقام وحروف|Numbers'],['sym','رموز|Symbols'],['greek','حروف يونانية|Greek'],['fn','دوال|Functions'],['ex','أمثلة جاهزة|Examples']].map(([k,n])=>`<button data-act="metab" data-k="${k}" class="${k===ME.tab?'on':''}">${P(n)}</button>`).join('')}</div><div id="mePal"></div><div class="menav" dir="ltr"><button class="btn" data-act="meMove" data-v="-1">${ic('arrowL',18)}</button><button class="btn" data-act="meMove" data-v="1">${ic('arrowR',18)}</button><button class="btn" data-act="meBack">⌫</button><button class="btn danger" data-act="meClear">${L('مسح الكل','Clear all')}</button><label class="rg sm">${L('الحجم','Size')}<input type="range" id="meSz" min="20" max="80" value="${ME.size}"></label></div><div class="mf"><button class="btn" data-act="closeModal">${L('إلغاء','Cancel')}</button><button class="btn primary" data-act="meOk">${o?L('حفظ التعديل','Save'):L('إدراج على السبورة','Insert on board')}</button></div>`,'wide me');
+ meRender();mePalette();$('#meView').onkeydown=meKey;$('#meSz').oninput=e=>{ME.size=+e.target.value;meRender()};
+ $('#meView').onclick=e=>{const r=e.target.closest('[data-slot]');if(r){ME.cur={seq:ME.seqs[+r.dataset.slot],pos:+r.dataset.pos};meRender()}$('#meView').focus()};setTimeout(()=>$('#meView')?.focus(),60);
+}
+function meRender(){const ed={cur:ME.cur,seqs:[]},b=layoutSeq(ME.root,ME.size,'#172033',ed);ME.seqs=ed.seqs;const w=Math.max(b.w+40,200),h=b.asc+b.desc+30;
+ $('#meView').innerHTML=`<svg width="${w}" height="${h}" viewBox="-12 ${-b.asc-15} ${w} ${h}" style="direction:ltr">${b.svg}</svg>`}
+function mePalette(){const t=ME.tab,el=$('#mePal');
+ if(t==='struct')el.innerHTML='<div class="mp">'+ME_STRUCT.map(([k,n,seq])=>`<button class="mk wide" data-act="meStruct" data-k="${k}" title="${P(n)}">${miniSVG(seq,20)}<small>${P(n)}</small></button>`).join('')+'</div>';
+ else if(t==='ex')el.innerHTML='<div class="mp ex">'+ME_EX.map(([n,seq],i)=>`<button class="mk wide" data-act="meEx" data-i="${i}">${miniSVG(seq,20)}<small>${P(n)}</small></button>`).join('')+'</div>';
+ else el.innerHTML='<div class="mp">'+ME_SETS[t].map(c=>`<button class="mk" data-act="meChar" data-c="${esc(c)}">${c==='−'?'−':esc(c)}</button>`).join('')+'</div>'}
+function meFindParent(seq,tree=ME.root){for(let i=0;i<tree.length;i++){const n=tree[i];if(typeof n==='object')for(let k=0;k<n.a.length;k++){if(n.a[k]===seq)return {seq:tree,idx:i,k,n};const r=meFindParent(seq,n.a[k]);if(r)return r}}return null}
+function meChar(c){const q=ME.cur;q.seq.splice(q.pos,0,c);q.pos++;meRender()}
+function meNode(k){const q=ME.cur,m=/^matrix(\d)$/.exec(k),n=m?node('matrix',+m[1],+m[1]):node(k);
+ if((k==='sup'||k==='sub')&&q.pos>0&&typeof q.seq[q.pos-1]==='string'&&false){}
+ q.seq.splice(q.pos,0,n);ME.cur={seq:n.a[k==='nroot'?1:0],pos:0};if(k==='nroot')ME.cur={seq:n.a[0],pos:0};meRender()}
+function meMove(d){const q=ME.cur,s=q.seq;
+ if(d>0){if(q.pos<s.length){const it=s[q.pos];ME.cur=typeof it==='object'?{seq:it.a[0],pos:0}:{seq:s,pos:q.pos+1}}else{const p=meFindParent(s);if(p)ME.cur=p.k<p.n.a.length-1?{seq:p.n.a[p.k+1],pos:0}:{seq:p.seq,pos:p.idx+1}}}
+ else{if(q.pos>0){const it=s[q.pos-1];if(typeof it==='object'){const l=it.a[it.a.length-1];ME.cur={seq:l,pos:l.length}}else q.pos--}else{const p=meFindParent(s);if(p)ME.cur=p.k>0?{seq:p.n.a[p.k-1],pos:p.n.a[p.k-1].length}:{seq:p.seq,pos:p.idx}}}
+ meRender()}
+function meBack(){const q=ME.cur,s=q.seq;
+ if(q.pos>0){const it=s[q.pos-1];if(typeof it==='object'&&it.a.some(a=>a.length)){const l=it.a[it.a.length-1];ME.cur={seq:l,pos:l.length}}else{s.splice(q.pos-1,1);q.pos--}}
+ else{const p=meFindParent(s);if(p){if(p.n.a.every(a=>!a.length)){p.seq.splice(p.idx,1);ME.cur={seq:p.seq,pos:p.idx}}else meMove(-1)}}
+ meRender()}
+function meKey(e){const k=e.key;if(e.ctrlKey||e.metaKey)return;
+ if(k==='ArrowRight'){e.preventDefault();meMove(1)}else if(k==='ArrowLeft'){e.preventDefault();meMove(-1)}else if(k==='Backspace'){e.preventDefault();meBack()}
+ else if(k==='Enter'){e.preventDefault();ACT.meOk()}else if(k==='Tab'){e.preventDefault();meMove(1)}
+ else if(k==='^'){e.preventDefault();meNode('sup')}else if(k==='_'){e.preventDefault();meNode('sub')}
+ else if(k==='/'){e.preventDefault();const q=ME.cur;let i=q.pos;while(i>0&&/^[0-9.]$/.test(q.seq[i-1]))i--;if(i===q.pos&&i>0)i--;const num=q.seq.splice(i,q.pos-i),n=node('frac');n.a[0]=num;q.seq.splice(i,0,n);ME.cur={seq:n.a[1],pos:0};meRender()}
+ else if(k==='*'){e.preventDefault();meChar('·')}else if(k==='-'){e.preventDefault();meChar('−')}else if(k.length===1&&!/\s/.test(k)){e.preventDefault();meChar(k)}}
+/* ---------- welcome & tour ---------- */
+function showWelcome(){const has=project.slides.some(s=>s.objects.length)||project.slides.length>1,w=$('#welcome');
+ w.innerHTML=`<div class="wcard"><button class="ib lang wl" data-act="lang">${ic('globe')}<span>${LANG==='ar'?'English':'العربية'}</span></button><div class="wlogo">M<span>ath</span>Board</div><h1>${L('أهلاً بك في MathBoard','Welcome to MathBoard')}</h1><p>${L('لوحتك الرياضية التفاعلية','Your interactive maths board')}</p><div class="wopts"><button class="wb" data-act="wNew"><i>${ic('plus',34)}</i><b>${L('ابدأ لوحة جديدة','Start a new board')}</b><small>${L('سبورة بيضاء فارغة','A clean white board')}</small></button><button class="wb" data-act="wCont" ${has?'':'disabled'}><i>${ic('folder',34)}</i><b>${L('استكمل آخر درس','Continue last lesson')}</b><small>${has?L('كل رسوماتك محفوظة','Everything is saved'):L('لا يوجد درس محفوظ بعد','No saved lesson yet')}</small></button><button class="wb" data-act="wTour"><i>${ic('help',34)}</i><b>${L('تعرّف على الأدوات','Learn the tools')}</b><small>${L('جولة قصيرة من دقيقة','A one-minute tour')}</small></button></div></div>`;w.hidden=false}
+const TOUR=[['#t_pen','pen','ارسم بالقلم|Draw with the pen','اختر «قلم» ثم اسحب على السبورة بإصبعك أو بالفأرة. من الشريط أعلى السبورة تغيّر اللون والسمك ونوع القلم.|Pick “Pen” and drag on the board. The bar above the board changes colour, thickness and pen type.',()=>setTool('pen')],
+ ['#t_eraser','eraser','امسح بالممحاة|Erase','اختر «ممحاة» وامرر على ما تريد مسحه — يمكنك مسح جزء من الخط أو العنصر كله. وزر «تراجع» يعيد أي شيء.|Pick “Eraser” and sweep over what you want to remove — part of a line or the whole item. “Undo” brings anything back.',()=>setTool('eraser')],
+ ['#t_shapes','shapes','أدخل الأشكال الهندسية|Insert shapes','اضغط «الأشكال» لتفتح معرضًا مصورًا: مثلثات ودوائر وزوايا… اختر الشكل فيظهر على السبورة مع لوحة لتعديل لونه وقياساته.|“Shapes” opens a picture gallery of triangles, circles, angles… Pick one and it appears with a panel for colour and measures.',()=>setTool('select')],
+ ['#t_solids','cube','الأشكال ثلاثية الأبعاد|3D shapes','اختر مجسمًا مثل المخروط أو الهرم، ثم اسحبه ليدور، وأظهر الارتفاع ونصف القطر والمولد من اللوحة الجانبية.|Pick a solid such as a cone or pyramid, drag it to rotate, and show height, radius and slant height from the side panel.',null],
+ ['#t_funcs','func','ارسم الدوال|Plot functions','اضغط «الدوال»، اختر مثلًا «الدالة التربيعية»، اكتب المعادلة واضغط «ارسم الدالة» — أو اكتب أي معادلة من عندك.|Press “Functions”, pick for example “Quadratic”, type the equation and press “Draw”. Or type any equation you like.',null],
+ ['#slidesB','slides','أضف شرائح|Add slides','من «الشرائح» تضيف شريحة جديدة بزر +، وتكرر الشريحة وترتبها وتنتقل بينها. كل شريحة تحفظ محتواها.|Under “Slides” add a new slide with +, duplicate, reorder and jump between them. Every slide keeps its own content.',()=>showSlides(true)],
+ ['#saveState','save','احفظ درسك|Save your lesson','يحفظ MathBoard عملك تلقائيًا. ومن قائمة الملف ☰ يمكنك تصدير الدرس كملف أو صور PNG أو PDF.|MathBoard saves automatically. From the ☰ menu you can export the lesson as a file, PNG images or PDF.',null]];
+let tourI=-1;
+function tour(i){const t=$('#tour');$$('.pulse').forEach(e=>e.classList.remove('pulse'));
+ if(i<0||i>=TOUR.length){tourI=-1;t.hidden=true;return}
+ tourI=i;const s=TOUR[i];s[5]?.();$(s[0])?.classList.add('pulse');
+ t.innerHTML=`<div class="tt"><i>${ic(s[1],28)}</i><div><b>${P(s[2])}</b><p>${P(s[3])}</p></div></div><div class="td">${TOUR.map((_,k)=>`<span class="${k===i?'on':''}"></span>`).join('')}</div><div class="tb"><button class="btn" data-act="tourEnd">${L('إنهاء','Finish')}</button><span class="sp"></span>${i?`<button class="btn" data-act="tourGo" data-v="${i-1}">${L('السابق','Back')}</button>`:''}<button class="btn primary" data-act="tourGo" data-v="${i+1}">${i===TOUR.length-1?L('ابدأ التدريس','Start teaching'):L('التالي','Next')}</button></div>`;t.hidden=false}
+
+/* ---------- slides ---------- */
+const thumbCache=new Map();
+function showSlides(on){document.body.classList.toggle('slidesOpen',on??!document.body.classList.contains('slidesOpen'));$('#slidesB')?.classList.toggle('on',document.body.classList.contains('slidesOpen'));renderSlides();setTimeout(resize,260)}
+function thumbOf(s){if(!thumbCache.has(s.id))thumbCache.set(s.id,slideSVG(s,190,'t'+s.id).svg);return thumbCache.get(s.id)}
+function renderSlides(){const el=$('#slidesBar');if(!el)return;if(!document.body.classList.contains('slidesOpen')){el.innerHTML='';return}
+ el.innerHTML=`<div class="sact"><button class="btn primary" data-act="slideAdd" title="${L('إضافة شريحة جديدة','Add a new slide')}">${ic('plus',18)} ${L('شريحة جديدة','New slide')}</button><button class="btn sm" data-act="slideDup" title="${L('تكرار الشريحة','Duplicate slide')}">${ic('dup',16)}</button><button class="btn sm" data-act="slideRen" title="${L('إعادة تسمية الشريحة','Rename slide')}">${ic('pen',16)}</button><button class="btn danger sm" data-act="slideDel" title="${L('حذف الشريحة','Delete slide')}">${ic('trash',16)}</button><button class="btn sm" data-act="slideEarlier" title="${L('تقديم الشريحة','Move slide earlier')}">${ic(LANG==='ar'?'arrowR':'arrowL',16)}</button><button class="btn sm" data-act="slideLater" title="${L('تأخير الشريحة','Move slide later')}">${ic(LANG==='ar'?'arrowL':'arrowR',16)}</button></div><div class="slist" id="slist">${project.slides.map((s,i)=>`<div class="slide ${i===project.current?'on':''}" draggable="true" data-i="${i}" data-act="slideGo"><div class="th" data-id="${s.id}">${thumbOf(s)}</div><div class="sn"><b>${i+1}</b><span>${esc(s.name||L('شريحة ','Slide ')+(i+1))}</span></div></div>`).join('')}</div>`;
+ $('.slide.on')?.scrollIntoView({block:'nearest',inline:'center'})}
+let thumbT;function refreshThumb(){clearTimeout(thumbT);thumbT=setTimeout(()=>{const s=S();thumbCache.delete(s.id);if(!document.body.classList.contains('slidesOpen'))return;const t=$(`.th[data-id="${s.id}"]`);if(t)t.innerHTML=thumbOf(s)},350)}
+function goSlide(i,silent){i=clamp(i,0,project.slides.length-1);if(i===project.current&&!silent)return;hideSuggest();touches.clear();act=null;sel=null;project.current=i;
+ board.classList.remove('fade');void board.offsetWidth;board.classList.add('fade');render();renderPanel();renderSlides();updateTop();updateSlideNo();scheduleSave()}
+function updateSlideNo(){const e=$('#slideNo');if(e)e.textContent=`${project.current+1} / ${project.slides.length}`}
+function slideAdd(){const s=newSlide();s.bg=S().bg;s.bgColor=S().bgColor;project.slides.splice(project.current+1,0,s);goSlide(project.current+1,true);toast(L('تمت إضافة شريحة جديدة','New slide added'))}
+function slideDup(){const c=clone(S());c.id=uid();c.name=c.name?c.name+' ('+L('نسخة','copy')+')':'';c.objects.forEach(o=>o.id=uid());project.slides.splice(project.current+1,0,c);goSlide(project.current+1,true);toast(L('تم تكرار الشريحة','Slide duplicated'))}
+function slideDel(){const doDel=()=>{if(project.slides.length===1){S().objects=[];render();commit();return}hist.delete(S().id);project.slides.splice(project.current,1);project.current=Math.min(project.current,project.slides.length-1);goSlide(project.current,true);scheduleSave()};
+ if(project.slides.length===1)return toast(L('هذه هي الشريحة الوحيدة، ولا يمكن حذفها. استخدم «مسح الشريحة».','This is the only slide. Use “Clear slide” instead.'),3200);
+ if(S().objects.length)confirmDlg(L('حذف هذه الشريحة ومحتواها؟','Delete this slide and its content?'),L('حذف','Delete'),doDel);else doDel()}
+function slideMove(d){const i=project.current,j=i+d;if(j<0||j>=project.slides.length)return;const [s]=project.slides.splice(i,1);project.slides.splice(j,0,s);project.current=j;renderSlides();updateSlideNo();scheduleSave()}
+/* ---------- persistence ---------- */
+const DB={open(){return new Promise((res,rej)=>{if(!window.indexedDB)return rej();const r=indexedDB.open('mathboard',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
+ async get(k){const d=await this.open();return new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
+ async set(k,v){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}};
+let saveState='saved',savedAt=0,saveT;
+function updateSaveState(){const e=$('#saveState');if(!e)return;const m={saved:L('تم الحفظ ✓','Saved ✓'),saving:L('جارٍ الحفظ…','Saving…'),dirty:L('تغييرات غير محفوظة','Unsaved changes'),error:L('تعذّر الحفظ!','Save failed!')};e.textContent=m[saveState];e.className='save '+saveState}
+function scheduleSave(){saveState='dirty';updateSaveState();clearTimeout(saveT);saveT=setTimeout(()=>saveNow(false),700)}
+async function saveNow(manual){clearTimeout(saveT);saveState='saving';updateSaveState();const data={project,savedAt:Date.now()};let ok=false;
+ try{await DB.set('project',data);ok=true}catch(_){}
+ try{const j=JSON.stringify(data);if(j.length<4.5e6){localStorage.setItem('mathboard.backup',j);ok=true}}catch(_){}
+ try{localStorage.setItem('mathboard.settings',JSON.stringify(settings))}catch(_){}try{await DB.set('settings',settings)}catch(_){}
+ saveState=ok?'saved':'error';updateSaveState();if(manual)toast(ok?L('تم حفظ الدرس','Lesson saved'):L('تعذّر الحفظ في هذا المتصفح. استخدم «تصدير المشروع».','Could not save in this browser. Use “Export project”.'),2600)}
+function sanitize(p){if(!p||!Array.isArray(p.slides)||!p.slides.length)throw new Error('bad');
+ p.slides=p.slides.map(s=>({id:s.id||uid(),name:s.name||'',bg:s.bg||'white',bgColor:s.bgColor||'#ffffff',objects:(Array.isArray(s.objects)?s.objects:[]).filter(o=>o&&RENDER[o.type]).map(o=>({...o,id:o.id||uid()})),view:s.view&&isFinite(s.view.z)?s.view:{x:0,y:0,z:1}}));
+ p.current=clamp(p.current|0,0,p.slides.length-1);return {app:'MathBoard',version:1,slides:p.slides,current:p.current}}
+async function loadAll(){let a=null,b=null,st=null;
+ try{a=await DB.get('project')}catch(_){}try{b=JSON.parse(localStorage.getItem('mathboard.backup')||'null')}catch(_){}
+ try{st=JSON.parse(localStorage.getItem('mathboard.settings')||'null')}catch(_){}if(!st)try{st=await DB.get('settings')}catch(_){}
+ if(st)Object.assign(settings,st);const best=[a,b].filter(Boolean).sort((x,y)=>(y.savedAt||0)-(x.savedAt||0))[0];
+ if(best)try{project=sanitize(best.project);return true}catch(_){}return false}
+/* ---------- export ---------- */
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+const stamp=()=>new Date().toISOString().slice(0,10);
+function svgToCanvas(svg,w,h){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);res(c)};img.onerror=()=>rej(new Error('img'));img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)})}
+const slideCanvas=(s,W=1920)=>{const r=slideSVG(s,W,'x');return svgToCanvas(r.svg,Math.round(r.w),Math.round(r.h))};
+function makePDF(pages){const enc=new TextEncoder(),parts=[],offs=[];let off=0;const push=b=>{const u=typeof b==='string'?enc.encode(b):b;parts.push(u);off+=u.length};const n=pages.length;
+ push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');offs[1]=off;push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');offs[2]=off;push(`2 0 obj\n<< /Type /Pages /Count ${n} /Kids [${pages.map((_,i)=>`${3+i*3} 0 R`).join(' ')}] >>\nendobj\n`);
+ pages.forEach((p,i)=>{const a=3+i*3,PW=842,PH=Math.round(842*p.h/p.w),cs=`q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;
+  offs[a]=off;push(`${a} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Contents ${a+1} 0 R /Resources << /XObject << /Im0 ${a+2} 0 R >> >> >>\nendobj\n`);
+  offs[a+1]=off;push(`${a+1} 0 obj\n<< /Length ${cs.length} >>\nstream\n${cs}\nendstream\nendobj\n`);
+  offs[a+2]=off;push(`${a+2} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.data.length} >>\nstream\n`);push(p.data);push('\nendstream\nendobj\n')});
+ const xr=off,tot=3+n*3;push(`xref\n0 ${tot}\n0000000000 65535 f \n`+offs.slice(1,tot).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${tot} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);return new Blob(parts,{type:'application/pdf'})}
+async function exportPDF(){toast(L('جارٍ تجهيز ملف PDF…','Preparing PDF…'),8000);try{const pages=[];for(const s of project.slides){const c=await slideCanvas(s,1600),u=atob(c.toDataURL('image/jpeg',.92).split(',')[1]),d=new Uint8Array(u.length);for(let i=0;i<u.length;i++)d[i]=u.charCodeAt(i);pages.push({data:d,w:c.width,h:c.height})}download(makePDF(pages),`MathBoard-${stamp()}.pdf`);toast(L('تم تصدير PDF','PDF exported'))}catch(e){console.error(e);toast(L('تعذّر تصدير PDF','PDF export failed'),3000)}}
+async function exportPNG(){try{const c=await slideCanvas(S(),1920);c.toBlob(b=>{download(b,`MathBoard-slide-${project.current+1}-${stamp()}.png`);toast(L('تم تصدير الصورة','Image exported'))},'image/png')}catch(e){toast(L('تعذّر تصدير الصورة','Image export failed'),3000)}}
+async function printAll(){toast(L('جارٍ تجهيز الطباعة…','Preparing to print…'),6000);try{const pa=$('#printArea');pa.innerHTML='';for(const s of project.slides){const c=await slideCanvas(s,1600),i=new Image();i.src=c.toDataURL('image/png');pa.appendChild(i)}await new Promise(r=>setTimeout(r,200));window.print();setTimeout(()=>pa.innerHTML='',1000)}catch(e){toast(L('تعذّرت الطباعة','Print failed'),3000)}}
+function exportProject(){download(new Blob([JSON.stringify({app:'MathBoard',version:1,exportedAt:new Date().toISOString(),project})],{type:'application/json'}),`MathBoard-${stamp()}.json`);toast(L('تم تصدير المشروع','Project exported'))}
+function importFile(f){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result),p=sanitize(d.project||d);confirmDlg(L('سيحل الدرس المستورد محل الدرس الحالي. متابعة؟','The imported lesson will replace the current one. Continue?'),L('استيراد','Import'),()=>{project=p;hist.clear();thumbCache.clear();sel=null;goSlide(project.current,true);saveNow(false);toast(L('تم استيراد المشروع','Project imported'))},false)}catch(e){toast(L('هذا الملف ليس مشروع MathBoard صالحًا','This is not a valid MathBoard file'),3200)}};r.readAsText(f)}
+function clearProject(){confirmDlg(L('مسح المشروع بالكامل؟ سيتم حذف كل الشرائح ولا يمكن التراجع.','Clear the whole project? All slides will be deleted and this cannot be undone.'),L('نعم، امسح كل شيء','Yes, clear everything'),()=>{project={app:'MathBoard',version:1,slides:[newSlide()],current:0};hist.clear();thumbCache.clear();sel=null;goSlide(0,true);saveNow(false);toast(L('تم مسح المشروع','Project cleared'))})}
+/* ---------- present ---------- */
+function present(on){document.body.classList.toggle('present',on);const n=$('#presNav');
+ if(on){showSlides(false);n.innerHTML=`<button class="ib" data-act="prevS" title="${L('الشريحة السابقة','Previous')}">${ic(LANG==='ar'?'arrowR':'arrowL')}</button><span id="slideNo"></span><button class="ib" data-act="nextS" title="${L('الشريحة التالية','Next')}">${ic(LANG==='ar'?'arrowL':'arrowR')}</button><button class="ib" data-act="fullscreen" title="${L('ملء الشاشة','Fullscreen')}">${ic('full')}</button><button class="ib" data-act="exitPresent" title="${L('خروج','Exit')}">${ic('close')}</button>`;n.hidden=false;updateSlideNo();toast(L('وضع العرض: اضغط Esc للخروج','Presenting: press Esc to exit'),2500);try{document.documentElement.requestFullscreen?.()}catch(_){}}
+ else{n.hidden=true;if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})}
+ setTimeout(resize,150)}
+/* ---------- background menu ---------- */
+const BGS=[['white','أبيض|White'],['cream','كريمي|Cream'],['dark','سبورة داكنة|Dark board'],['graph','ورق رسم بياني|Graph paper'],['grid','شبكة مربعات|Square grid'],['dots','شبكة نقطية|Dotted grid'],['coord','شبكة إحداثية|Coordinate grid'],['blank','سبورة فارغة|Blank board']];
+function bgMenu(a){openPop(a,`<div class="bgm">${BGS.map(([k,n])=>`<button class="bgi ${S().bg===k?'on':''}" data-act="setBg" data-k="${k}"><svg viewBox="0 0 120 80" width="84" height="56">${bgSVG({id:'pv'+k,bg:k,bgColor:'#fff'},0,0,120,80,'pv')}</svg><span>${P(n)}</span></button>`).join('')}<label class="bgi"><input type="color" id="bgC" value="${S().bgColor}"><span>${L('لون مخصص','Custom colour')}</span></label></div><button class="btn sm" data-act="bgAll">${L('تطبيق على كل الشرائح','Apply to all slides')}</button>`,'wide')}
+function fileMenu(a){openPop(a,`<div class="menu">${[['save','save','حفظ الآن|Save now'],['exportProject','folder','تصدير المشروع كاملًا|Export whole project'],['importProject','folder','استيراد مشروع|Import project'],['exportPNG','bg','تصدير الشريحة كصورة PNG|Export slide as PNG'],['exportPDF','save','تصدير كل الشرائح PDF|Export all slides as PDF'],['print','present','طباعة الشرائح|Print slides'],['clearProject','trash','مسح المشروع|Clear project']].map(([k,i,n])=>`<button data-act="${k}" class="${k==='clearProject'?'danger':''}">${ic(i,18)}<span>${P(n)}</span></button>`).join('')}</div>`)}
+/* ---------- actions ---------- */
+const ACT={
+ optsToggle:()=>{OPTC[T.tool]=!(OPTC[T.tool]??(T.tool==='select'));renderOptions()},
+ fileMenu:e=>fileMenu(e),bgMenu:e=>bgMenu(e),welcome:()=>showWelcome(),undo:()=>undo(),redo:()=>redo(),toggleSlides:()=>showSlides(),save:()=>saveNow(true),present:()=>present(true),exitPresent:()=>present(false),
+ prevS:()=>goSlide(project.current-1),nextS:()=>goSlide(project.current+1),fullscreen:()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()},
+ lang:()=>{LANG=LANG==='ar'?'en':'ar';settings.lang=LANG;thumbCache.clear();closeModal();closePops();buildUI();render();if(!$('#welcome').hidden)showWelcome();if(tourI>=0)tour(tourI);if(!$('#presNav').hidden)present(true);saveNow(false)},
+ tour:()=>{$('#welcome').hidden=true;tour(0)},tourEnd:()=>tour(-1),tourGo:e=>tour(+e.dataset.v),
+ tool:e=>{const t=e.dataset.t;closePops();if(t==='shapes')openGallery('shapes');else if(t==='solids')openGallery('solids');else if(t==='funcs')openGallery('funcs');else if(t==='plane')place(plane());else if(t==='math')mathDialog();else setTool(t)},
+ zoomIn:()=>zoomAt(1.2),zoomOut:()=>zoomAt(1/1.2),zoomReset:()=>resetView(),
+ pentype:e=>{T.pen=e.dataset.v;renderOptions()},color:e=>{for(const k in T.colors)T.colors[k]=e.dataset.v;renderOptions()},dash:e=>{T.dash=e.dataset.v;renderOptions()},erasemode:e=>{T.erase=e.dataset.v;renderOptions()},linekind:e=>{T.line=e.dataset.v;renderOptions()},
+ clearSlide:()=>{if(!S().objects.length)return toast(L('الشريحة فارغة بالفعل','The slide is already empty'));confirmDlg(L('مسح كل محتوى هذه الشريحة؟','Clear everything on this slide?'),L('نعم، امسح','Yes, clear'),()=>{S().objects=[];sel=null;render();renderPanel();commit()})},
+ pointDone:()=>{const id=T.pointPlane;setTool('select');if(id)select(id)},
+ copy:()=>copySel(),paste:()=>paste(),dupl:()=>duplicate(),del:()=>sel&&delObj(),front:()=>reorder(true),back:()=>reorder(false),deselect:()=>select(null),
+ pcolor:e=>{const o=selObj();if(!o)return;setP(o,e.dataset.p,e.dataset.v);redraw(o);commit();renderPanel()},
+ scale:e=>{const o=selObj();if(!o)return;const b=bbox(o);scaleObj(o,o.type==='solid'?[o.x,o.y]:[(b[0]+b[2])/2,(b[1]+b[3])/2],+e.dataset.v);render();commit();renderSel()},
+ rotate:e=>{const o=selObj();if(!o)return;const b=bbox(o);rotateObj(o,(o.type==='circle'||o.type==='ellipse'||o.type==='arc')?o.pts[0]:[(b[0]+b[2])/2,(b[1]+b[3])/2],+e.dataset.v*Math.PI/180);render();commit()},
+ cevian:()=>{const o=selObj();o.cevFrom=((o.cevFrom||0)+1)%3;redraw(o);commit()},
+ editText:()=>textDialog(selObj()),editMath:()=>mathDialog(selObj()),
+ pmode:e=>{T.planeMode=e.dataset.v;renderPanel()},smode:e=>{T.solidMode=e.dataset.v;renderPanel()},
+ fvis:e=>{const o=selObj(),f=o.funcs[+e.dataset.i];f.visible=f.visible===false;redraw(o);commit();renderPanel()},
+ fdel:e=>{const o=selObj();o.funcs.splice(+e.dataset.i,1);redraw(o);commit();renderPanel()},
+ fedit:e=>{const f=selObj().funcs[+e.dataset.i];openFuncDialog({name:'دالة معرفة على أجزاء|Piecewise function',prefix:'y',rows:f.pieces,color:f.color,editIdx:+e.dataset.i})},
+ faddFn:()=>openFuncDialog({name:'دالة مخصصة|Custom function',prefix:'full',rhs:''}),
+ phl:e=>{const o=selObj(),p=o.points[+e.dataset.i];p.hl=!p.hl;redraw(o);commit();renderPanel()},pdel:e=>{const o=selObj();o.points.splice(+e.dataset.i,1);redraw(o);commit();renderPanel()},
+ padd:()=>{const id=sel;setTool('point');T.pointPlane=id;toast(L('اضغط داخل المحور لإضافة نقطة','Tap inside the axes to add a point'))},
+ paddxy:()=>{const o=selObj(),x=parseFloat($('#nx').value),y=parseFloat($('#ny').value);if(isNaN(x)||isNaN(y))return toast(L('اكتب قيمتي x و y','Type both x and y'));addPlanePoint(o,{x,y});redraw(o);commit();renderPanel()},
+ pzoom:e=>{const o=selObj(),k=+e.dataset.v;if(k)planeZoom(o,k);else{const sx=(o.w<400?7:10);Object.assign(o,{xmin:-sx,xmax:sx,ymin:-sx*o.h/o.w,ymax:sx*o.h/o.w})}redraw(o);commit();renderPanel()},
+ psq:()=>{const o=selObj(),c=(o.ymin+o.ymax)/2,h=(o.xmax-o.xmin)*o.h/o.w/2;o.ymin=c-h;o.ymax=c+h;redraw(o);commit();renderPanel()},
+ sview:e=>{const o=selObj(),v=e.dataset.v;[o.yaw,o.pitch]=v==='reset'?[.55,.42]:v==='front'?[0,0]:v==='top'?[0,Math.PI/2]:[Math.PI/2,0];redraw(o);commit()},
+ sface:()=>{const o=selObj(),n=mesh(o).F.filter(f=>!f.smooth).length;if(!n)return toast(L('هذا المجسم ليس له أوجه مستوية','This solid has no flat faces'));o.face=(o.face+1)%(n+1);redraw(o);commit()},
+ closeModal:()=>closeModal(),galtab:e=>openGallery('shapes',+e.dataset.i),ins:e=>insertFromGallery(+e.dataset.cat,+e.dataset.i),
+ insSolid:e=>{closeModal();place(solid(e.dataset.k))},
+ funcCustom:()=>openFuncDialog({name:'معادلة مخصصة|Custom equation',prefix:'full',rhs:'',desc:'اكتب أي معادلة مثل y = 3x + 5 أو x = 2|Type any equation such as y = 3x + 5 or x = 2'}),
+ funcPick:e=>{const it=FUNCTIONS[+e.dataset.g].items[+e.dataset.i],pretty=s=>s.replace(/\^(\d)(?!\d)/g,(m,d)=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+  if(!it[1])return openFuncDialog({name:it[0],desc:it[2],prefix:'y',rows:PIECES()});
+  const m=/^([xy])\s*=\s*(.*)$/.exec(it[1]);openFuncDialog({name:it[0],desc:it[2],prefix:m[1],rhs:pretty(m[2])})},
+ fcol:e=>{FD.color=e.dataset.v;$$('[data-act=fcol]').forEach(b=>b.classList.toggle('on',b===e))},
+ fsym:e=>{const i=$('#eqIn'),s=e.dataset.v,a=i.selectionStart??i.value.length,b=i.selectionEnd??a;i.value=i.value.slice(0,a)+s+i.value.slice(b);const p=a+s.length-(s.endsWith('(x)')?2:0);i.focus();i.setSelectionRange(p,p);eqPreview()},
+ fdraw:()=>fdraw(),rowAdd:()=>{FD.rows.push({expr:'x',from:'',to:'',ia:false,ib:false});drawRows()},rowDel:e=>{FD.rows.splice(+e.dataset.i,1);drawRows()},
+ metab:e=>{ME.tab=e.dataset.k;$$('#meTabs button').forEach(b=>b.classList.toggle('on',b===e));mePalette();$('#meView').focus()},
+ meStruct:e=>meNode(e.dataset.k),meChar:e=>meChar(e.dataset.c),meMove:e=>meMove(+e.dataset.v),meBack:()=>meBack(),
+ meEx:e=>{ME.root.length=0;ME.root.push(...clone(ME_EX[+e.dataset.i][1]));ME.cur={seq:ME.root,pos:ME.root.length};meRender()},
+ meClear:()=>{ME.root.length=0;ME.cur={seq:ME.root,pos:0};meRender()},
+ meOk:()=>{if(!ME.root.length)return toast(L('اكتب معادلة أولًا','Build an equation first'));const seq=clone(ME.root),o=ME.obj;closeModal();if(o){o.seq=seq;o.size=ME.size;redraw(o);commit();renderPanel()}else place({type:'math',x:0,y:0,seq,size:ME.size,color:'ink',w:0,h:0})},
+ wNew:()=>{const go=()=>{settings.seen=true;project={app:'MathBoard',version:1,slides:[newSlide()],current:0};hist.clear();thumbCache.clear();sel=null;$('#welcome').hidden=true;goSlide(0,true);setTool('pen');saveNow(false)};
+  if(project.slides.some(s=>s.objects.length)||project.slides.length>1)confirmDlg(L('سيتم استبدال الدرس الحالي بلوحة جديدة. هل تريد المتابعة؟ (يمكنك أولًا تصدير الدرس من قائمة الملف)','Your current lesson will be replaced by a new board. Continue? (You can export it first from the File menu.)'),L('ابدأ لوحة جديدة','Start new'),go);else go()},
+ wCont:()=>{settings.seen=true;$('#welcome').hidden=true;render();renderSlides();updateSlideNo();saveNow(false)},wTour:()=>{settings.seen=true;$('#welcome').hidden=true;tour(0)},
+ slideGo:e=>goSlide(+e.dataset.i),slideAdd:()=>slideAdd(),slideDup:()=>slideDup(),slideDel:()=>slideDel(),slideEarlier:()=>slideMove(-1),slideLater:()=>slideMove(1),
+ slideRen:()=>promptDlg(L('اسم الشريحة','Slide name'),S().name,v=>{S().name=v;renderSlides();scheduleSave()}),
+ setBg:e=>{S().bg=e.dataset.k;closePops();render();commit();renderSlides();thumbCache.delete(S().id);refreshThumb()},
+ bgAll:()=>{const b=S().bg,c=S().bgColor;project.slides.forEach(s=>{s.bg=b;s.bgColor=c});thumbCache.clear();closePops();render();renderSlides();scheduleSave();toast(L('تم تطبيق الخلفية على كل الشرائح','Background applied to all slides'))},
+ exportProject:()=>{closePops();exportProject()},importProject:()=>{closePops();$('#fileIn').click()},exportPNG:()=>{closePops();exportPNG()},exportPDF:()=>{closePops();exportPDF()},print:()=>{closePops();printAll()},clearProject:()=>{closePops();clearProject()}
+};
+/* ---------- init ---------- */
+async function init(){
+ board=$('#board');svg=$('#svg');gBg=$('#gBg');gObj=$('#gObj');gSel=$('#gSel');ink=$('#ink');ictx=ink.getContext('2d');
+ const restored=await loadAll();LANG=settings.lang==='en'?'en':'ar';
+ board.addEventListener('pointerdown',down);board.addEventListener('pointermove',move);board.addEventListener('pointerup',up);board.addEventListener('pointercancel',up);
+ board.addEventListener('pointerleave',()=>{$('#cursor').hidden=true});board.addEventListener('contextmenu',e=>e.preventDefault());board.addEventListener('dblclick',dbl);board.addEventListener('wheel',wheel,{passive:false});
+ for(const ev of ['gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault());
+ document.addEventListener('touchmove',e=>{if(e.target.closest('#board'))e.preventDefault()},{passive:false});
+ window.addEventListener('keydown',key);window.addEventListener('keyup',e=>{if(e.code==='Space')spaceDown=false});
+ window.addEventListener('beforeunload',()=>{try{localStorage.setItem('mathboard.backup',JSON.stringify({project,savedAt:Date.now()}))}catch(_){}});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&saveState==='dirty')saveNow(false)});
+ new ResizeObserver(resize).observe(board);
+ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');
+  if(!t){if(!e.target.closest('#pop'))closePops();return}
+  const f=ACT[t.dataset.act];if(!f)return;if(!['fileMenu','bgMenu'].includes(t.dataset.act)&&!t.closest('#pop'))closePops();
+  if(t.dataset.act==='fileMenu'||t.dataset.act==='bgMenu'){e.stopPropagation();const open=!$('#pop').hidden&&$('#pop').dataset.for===t.dataset.act;closePops();if(open)return;f(t);$('#pop').dataset.for=t.dataset.act;return}
+  f(t)});
+ document.addEventListener('input',e=>{const el=e.target;
+  if(el.dataset.ci==='color'){for(const k in T.colors)T.colors[k]=el.value;return}
+  if(el.dataset.r){const r=el.dataset.r,v=el.type==='checkbox'?el.checked:+el.value;if(r==='width')T.widths[T.pen]=v;else if(r==='op')T.ops[T.pen]=v/100;else if(r==='eraser')T.eraseR=v;else if(r==='lw')T.widths.pen=v;else if(r==='recog'){settings.recognize=v;saveNow(false)}return}
+  if(el.id==='bgC'){S().bg='custom';S().bgColor=el.value;render();return}
+  panelInput(e)});
+ document.addEventListener('change',e=>{if(e.target.id==='bgC'){commit();renderSlides()}else if(e.target.dataset?.ci==='color')renderOptions();else if(e.target.dataset?.pr){}else panelInput(e)});
+ document.addEventListener('input',e=>{const el=e.target;if(el.dataset?.pr&&FD?.rows){const r=FD.rows[+el.dataset.i];r[el.dataset.pr]=el.type==='checkbox'?el.checked:el.value}});
+ document.addEventListener('change',e=>{const el=e.target;if(el.dataset?.pr&&FD?.rows){const r=FD.rows[+el.dataset.i];r[el.dataset.pr]=el.type==='checkbox'?el.checked:el.value}});
+ $('#fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(f)importFile(f);e.target.value=''});
+ $('#modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')closeModal()});
+ /* slide drag & drop */
+ let dragI=-1;document.addEventListener('dragstart',e=>{const s=e.target.closest?.('.slide');if(s){dragI=+s.dataset.i;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(dragI))}});
+ document.addEventListener('dragover',e=>{if(e.target.closest?.('.slide'))e.preventDefault()});
+ document.addEventListener('drop',e=>{const s=e.target.closest?.('.slide');if(s&&dragI>=0){e.preventDefault();const j=+s.dataset.i;if(j!==dragI){const cur=project.slides[project.current],[m]=project.slides.splice(dragI,1);project.slides.splice(j,0,m);project.current=project.slides.indexOf(cur);renderSlides();updateSlideNo();scheduleSave()}dragI=-1}});
+ buildUI();setTool(settings.seen?'select':'pen');resize();render();updateSlideNo();
+ board.classList.add('fade');
+ if(!settings.seen||!restored)showWelcome();else toast(L('تم استرجاع آخر درس','Last lesson restored'));
+ window.__mb={get project(){return project},get sel(){return sel},S,T,ACT,settings,goSlide,recognize,compileExpr,parseEquation,findZeros,analyse,mesh,saveNow,loadAll,exprToSeq,layoutSeq,sanitize,SHAPES,SOLIDS,FUNCTIONS,mkF,plane,solid,place,render,commit,tour:TOUR};
+}
+
+
+window.addEventListener('error',e=>console.error('MB error',e.message));
+init();
+</script>
+</body></html>
